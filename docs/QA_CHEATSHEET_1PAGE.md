@@ -25,6 +25,9 @@
 | รูป `image_url == null` + เครดิต | `common_models.dart` (`MediaAttribution`) + `state_views.dart` (`MediaHeaderBanner`) | แปลง relative URL กับ `apiBaseUrl`; ถ้าเป็น `null` แสดงแบนเนอร์ไล่เฉด; มีภาพโชว์ครบ 4 ฟิลด์อ้างอิง |
 | ข้อมูลอยู่รอดหลังรีเฟรช (`F5`) | `lib/services/local_storage_service.dart` | เก็บผ่าน `shared_preferences` (Web=`localStorage`, Android=`SharedPreferences`) คีย์ขึ้นต้น `ce496_` |
 | แท็บ Dashboard อัปเดตอัตโนมัติ | `lib/main.dart` (`_refreshSignal`) + `dashboard_tab.dart` | ทุกครั้งที่เขียนสำเร็จเรียก `onDataMutated()` เพิ่ม `_refreshSignal` ให้ทุกแท็บรีโหลดและโชว์ทั้ง `/results` + `API จริง X คำตอบ` |
+| ทำไมใช้ `package:material_ui` | `pubspec.yaml` + ทุกไฟล์หน้าจอ | เครื่องใช้ Flutter `3.50.1` ที่ `flutter create` แยก `material_ui` และเตือน deprecate `flutter/material.dart` (widget ภายในเหมือนที่เรียนทุกอย่าง) |
+| F3 (ประเด็น) ต่างจาก F4 (โพล) ยังไง | `issues_tab.dart` vs `polls_tab.dart` | **F3** = เสนอปัญหาใหม่ (`POST /issues`) + กรองสถานะ/เรียงตามโหวต; **F4** = ลงมติหลายตัวเลือกที่ต่อยอดจาก `issue_id` + สัดส่วน % + วันปิดโหวต |
+| ทำไมมีปุ่ม `DemoInspector` ในแอป | `demo_inspector_sheet.dart` | เป็น **Dev/Demo Tool** ช่วยโชว์ Error 4+1 เคส + HTTP 403 จริงในวันตรวจ (โค้ดรับ Error จริงจากเซิร์ฟเวอร์ครบแล้ว และใน Production จะปิดด้วย feature flag) |
 
 ---
 

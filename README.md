@@ -69,7 +69,7 @@ flutter test -r expanded
 
 | ไฟล์ | คำอธิบาย |
 | :--- | :--- |
-| `docs/CE496_FinalProject_MaewUan.pptx` | สไลด์นำเสนอภาษาไทย 12 หน้า (ฝังภาพหน้าจอจริงจาก Chrome Web + แผนภาพสถาปัตยกรรม) |
+| `docs/CE496_FinalProject_MaewUan.pptx` | สไลด์นำเสนอภาษาไทย 13 หน้า (ฝังภาพหน้าจอจริงจาก Chrome Web + แผนภาพสถาปัตยกรรม + ข้อจำกัด & แหล่งอ้างอิง) |
 | `docs/CE496_FinalProject_MaewUan.pdf` | สไลด์นำเสนอเวอร์ชัน PDF สำรอง (ส่งออกจาก PowerPoint กันฟอนต์ไทยเพี้ยน) |
 | `docs/system_architecture.html` | แผนภาพสถาปัตยกรรมระบบแบบ Interactive HTML/SVG (มีโหมด Dark/Light และ 3 Guided Views) |
 | `docs/system_architecture.png` | ภาพ PNG ความละเอียดสูงของแผนภาพสถาปัตยกรรมสำหรับประกอบเอกสารและสไลด์ |
@@ -120,7 +120,28 @@ flowchart TD
 
 ---
 
-## 6. รายงานการใช้เครื่องมือ AI (AI Disclosure ตามเกณฑ์หน้า 8)
+## 6. ข้อจำกัดของระบบและแนวทางพัฒนาต่อ (Limitations ตามเกณฑ์หน้า 8)
+
+1. **การป้องกันโหวตซ้ำด้วย `shared_preferences`**: กันโหวตซ้ำได้เฉพาะอุปกรณ์/เบราว์เซอร์เดียวกัน หากล้าง cache หรือเปลี่ยนเครื่องจะโหวตซ้ำได้ → *แนวทางพัฒนาต่อ*: เพิ่มระบบยืนยันตัวตน (LINE Login / OTP / OAuth2) และตรวจสอบสิทธิ์ 1 คน 1 สิทธิ์ที่ฝั่ง Server
+2. **ความเสี่ยง Race Condition ในการโหวต (`PATCH vote_count + 1`)**: ปัจจุบันคำนวณยอดโหวตใหม่จากฝั่ง Client แล้วส่ง `PATCH` → *แนวทางพัฒนาต่อ*: ปรับ Backend ให้รองรับ Atomic Increment (`POST /issues/:id/upvote`) หรือใช้ Optimistic Locking (`ETag`/`version`)
+3. **การโหลดข้อมูลปริมาณมาก**: ปัจจุบันดึงรายการชุดละ `limit=100` และโหลดแท็บผ่าน `IndexedStack` → *แนวทางพัฒนาต่อ*: เพิ่ม Infinite Scroll Pagination, Debounce search ฝั่ง Server และ Lazy-load รายแท็บ
+4. **ภาพประกอบตั้งต้นและปุ่มช่วยสาธิต (`DemoInspectorSheet`)**: ข้อมูลตั้งต้น 12 รายการของ `community-surveys` มี `image_url == null` ทุกตัว (แอปพร้อมแสดงภาพและเครดิต/ใบอนุญาตครบ 4 ฟิลด์ทันทีเมื่อ API ส่ง URL มา) และปุ่ม `tune` มุมขวาบนมีไว้เพื่อช่วยสาธิต 4+1 เคสข้อผิดพลาดในวันนำเสนอ ในระบบ Production จริงจะปิดด้วย feature flag
+
+---
+
+## 7. แหล่งอ้างอิง (References ตามเกณฑ์หน้า 8 ข้อ 3)
+
+- **Community API Lab (Bangkok University)**: `https://buapi.gamification.in.th/docs` (ชุดข้อมูล `community-surveys`, `X-Team-ID: team-2569-0010`)
+- **เกณฑ์โครงงานและเอกสารประกอบการสอน CE496 / CE454**: `https://buapi.gamification.in.th/register/criteria.pdf` และสไลด์รายวิชา CE496 เทอม 69/1
+- **Flutter SDK & Dart Documentation**: Flutter `3.50.1` / Dart `3.14.0` (`https://docs.flutter.dev`) และ `package:material_ui` (`^1.1.0`)
+- **แพ็กเกจหลักที่ใช้**:
+  - `http ^1.6.0` — `https://pub.dev/packages/http`
+  - `shared_preferences ^2.5.6` — `https://pub.dev/packages/shared_preferences`
+- **ไอคอนและเครดิตภาพ**: ใช้ Material Icons จาก Flutter SDK และรองรับฟิลด์ `image_credit`, `image_license`, `image_source_url`, `image_license_url` ตามสเปก API
+
+---
+
+## 8. รายงานการใช้เครื่องมือ AI (AI Disclosure ตามเกณฑ์หน้า 8)
 
 - **เครื่องมือที่ใช้**: Antigravity AI Assistant
 - **ส่วนที่ให้ AI ช่วย**:
