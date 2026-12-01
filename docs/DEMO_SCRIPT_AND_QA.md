@@ -1,6 +1,7 @@
 # คู่มือสคริปต์นำเสนอสด & เตรียมสอบปากเปล่า (CE496 Final Project)
 
 - **โครงงาน**: เสียงชุมชน (`chumchon_survey`) — หัวข้อ สำรวจชุมชน (`community-surveys`)
+- **ผู้จัดทำ**: ศักดิ์ชัย ดิษฐสร (รหัสนักศึกษา `1660903475`)
 - **กลุ่ม**: แมวอ้วนน (Solo Developer — 1 คน) | **Team ID**: `team-2569-0010`
 - **วันนำเสนอ**: 4 ธันวาคม 2569 (รวม 20–30 นาที: นำเสนอ + เดโมสด 12–15 นาที, ถาม–ตอบรายบุคคล 6 คะแนน ที่เหลือ)
 - **แพลตฟอร์มเดโมหลัก**: Chrome Web (`flutter run -d chrome --dart-define=TEAM_ID=team-2569-0010`) | **สำรอง**: Android APK (`build/app/outputs/flutter-apk/app-debug.apk`)

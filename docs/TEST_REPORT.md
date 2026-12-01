@@ -1,6 +1,7 @@
 # รายงานผลการทดสอบระบบที่ทำซ้ำได้ (Repeatable Test Report)
 
 - **โครงงาน**: เสียงชุมชน (`chumchon_survey`) — CE496 / CE454 Final Project
+- **ผู้จัดทำ**: ศักดิ์ชัย ดิษฐสร (รหัสนักศึกษา `1660903475`)
 - **กลุ่ม**: แมวอ้วนน (Solo Developer — 1 คน) | **Team ID**: `team-2569-0010`
 - **API ปลายทาง**: `https://buapi.gamification.in.th/api/v1/community-surveys/*`
 - **สภาพแวดล้อมทดสอบ**: Flutter `3.50.1` · Dart `3.14.0` · Android SDK `36.1.0` · OpenJDK `21` · Chrome Web

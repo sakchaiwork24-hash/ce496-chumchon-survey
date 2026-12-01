@@ -3,7 +3,8 @@
 แอปพลิเคชัน **สำรวจชุมชน (Community Surveys)** พัฒนาด้วย **Flutter (Material 3)** เชื่อมต่อกับ **Community API Lab** (`https://buapi.gamification.in.th`) แบบครบวงจรทั้ง 6 resources
 
 - **วิชา**: CE496 / CE454 Mobile Application Development (ปีการศึกษา 2569 ภาคเรียนที่ 1 — Bangkok University)
-- **กลุ่ม**: แมวอ้วนน (Solo Developer — 1 คน)
+- **ผู้จัดทำ**: ศักดิ์ชัย ดิษฐสร (รหัสนักศึกษา `1660903475`)
+- **กลุ่ม**: แมวอ้วนน (Solo Developer — 1 คน รับผิดชอบครบทุกส่วน: วิเคราะห์, ออกแบบ, พัฒนา UI/API/Local Storage, ทดสอบ และจัดทำเอกสาร)
 - **Team ID**: `team-2569-0010`
 - **หัวข้อโครงงาน**: สำรวจชุมชน (`community-surveys`)
 - **กำหนดนำเสนอ**: 4 ธันวาคม 2569
@@ -55,10 +56,12 @@ flutter test -r expanded
 | ไฟล์ | คำอธิบาย |
 | :--- | :--- |
 | `docs/CE496_FinalProject_MaewUan.pptx` | สไลด์นำเสนอภาษาไทย 12 หน้า (ฝังภาพหน้าจอจริงจาก Chrome Web + แผนภาพสถาปัตยกรรม) |
+| `docs/CE496_FinalProject_MaewUan.pdf` | สไลด์นำเสนอเวอร์ชัน PDF สำรอง (ส่งออกจาก PowerPoint กันฟอนต์ไทยเพี้ยน) |
 | `docs/system_architecture.html` | แผนภาพสถาปัตยกรรมระบบแบบ Interactive HTML/SVG (มีโหมด Dark/Light และ 3 Guided Views) |
 | `docs/system_architecture.png` | ภาพ PNG ความละเอียดสูงของแผนภาพสถาปัตยกรรมสำหรับประกอบเอกสารและสไลด์ |
 | `docs/TEST_REPORT.md` | รายงานผลทดสอบที่ทำซ้ำได้ (`flutter analyze` 0 issues, `flutter test` 17/17 ผ่าน, Live Write Smoke Test, Visual QA) |
 | `docs/DEMO_SCRIPT_AND_QA.md` | สคริปต์เดโมสดทีละนาที (12–15 นาที) + คลังคำถาม Q&A รายบุคคล 12 ข้อพร้อมอ้างอิงโค้ดจริง |
+| `docs/QA_CHEATSHEET_1PAGE.md` | โพยสรุปสอบปากเปล่า Q&A หน้าเดียวสำหรับทบทวนด่วนก่อนเข้าห้องสอบ |
 | `docs/screenshots/` | ภาพหน้าจอจริง 6 หน้าจอจับจาก `build/web` ที่เชื่อมต่อ API จริง (`0` console errors) |
 
 ---
