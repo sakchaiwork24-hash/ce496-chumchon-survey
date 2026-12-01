@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "8dc413fc-8b5c-4560-8e0f-67e945288a55",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\ds\\.gemini\\antigravity-cli\\brain\\5b1318bb-5c31-4b26-ad8e-99bd69eb32e5\\scratch\\system_architecture.json",
+  "output": "C:\\Users\\ds\\projects\\chumchon_survey\\docs\\system_architecture.html",
+  "specification": {
+    "sha256": "69a9a29611b214b9bdec4aa9166aa372f0cb8c48f24800bbae40b05735bf25a5",
+    "bytes": 5788
+  },
+  "artifact": {
+    "sha256": "acb57f7645209c8a390f066c7dfdfb2953a3c62399d8a51ce32160a3796dc826",
+    "bytes": 764793
+  }
+}
