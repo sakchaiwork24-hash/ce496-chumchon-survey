@@ -50,3 +50,7 @@ app.*.map.json
 # Local Archify build/preview scratch
 .archify/
 
+# Microsoft Office temporary lock files
+~$*
+
+
