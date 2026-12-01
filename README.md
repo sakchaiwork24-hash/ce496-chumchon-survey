@@ -18,6 +18,20 @@
 - **Chrome** (สำหรับเดโมหลักบน Web) และ/หรือ **Android SDK + JDK 21** (สำหรับ build/รัน Android APK)
 
 ### ขั้นตอนรันและตรวจสอบ
+
+#### วิธีที่ 1: รันด่วน 1 คลิกสำหรับวันนำเสนอ (Windows PowerShell)
+- ดับเบิลคลิกไฟล์ `START_DEMO.bat` หรือรันใน PowerShell:
+```powershell
+cd chumchon_survey
+powershell -ExecutionPolicy Bypass -File .\start_demo.ps1
+
+# ออปชันเสริม:
+# .\start_demo.ps1 -TeamId "team-2569-0010" -RunTests   # รัน analyze + 17 tests ก่อนเปิดเดโม
+# .\start_demo.ps1 -SkipDocs                            # เปิดเฉพาะแอปบน Chrome ไม่เปิดสไลด์
+# .\start_demo.ps1 -UseFastWebBuild                     # เปิดจาก build/web ใน 1 วินาที
+```
+
+#### วิธีที่ 2: รันด้วยคำสั่ง Flutter โดยตรง
 ```bash
 cd chumchon_survey
 flutter pub get
