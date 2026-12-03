@@ -7,49 +7,57 @@
 - **กลุ่ม**: แมวอ้วนน (Solo Developer — 1 คน รับผิดชอบครบทุกส่วน: วิเคราะห์, ออกแบบ, พัฒนา UI/API/Local Storage, ทดสอบ และจัดทำเอกสาร)
 - **Team ID**: `team-2569-0010`
 - **หัวข้อโครงงาน**: สำรวจชุมชน (`community-surveys`)
-- **กำหนดนำเสนอ**: 4 ธันวาคม 2569
+- **กำหนดนำเสนอ**: 4 ธันวาคม 2569 (ทีมละ 15 นาที รวม Demo และ Q&A รายบุคคล)
+
+### ลิงก์และรายการส่งงาน Final Project (ครบ 4 รายการตามประกาศ MS Teams)
+
+| # | รายการส่งมอบ | ลิงก์ / ไฟล์ที่ตรวจสอบแล้ว |
+| :-: | :--- | :--- |
+| **1** | **ไฟล์ Android Release APK** | `chumchon_survey_team-2569-0010_release.apk` (`49.9 MB`, Universal Release APK ฝังสิทธิ์ `INTERNET` + ชื่อแอป `เสียงชุมชน` + `TEAM_ID=team-2569-0010`, ทดสอบติดตั้งและใช้งานจริงบน Android 14 แล้ว) |
+| **2** | **ลิงก์ YouTube สาธิตการใช้งานจริง** | [https://youtu.be/4eQJ00W8VA4](https://youtu.be/4eQJ00W8VA4) (ความยาว 4:54 · 1080p อัดจาก Release APK บน Android 14 ครบ 5 ฟีเจอร์ + ปิดแอปเปิดใหม่ + Error 4+1 & HTTP 403) |
+| **3** | **Source Code & README** | [https://github.com/sakchaiwork24-hash/ce496-chumchon-survey](https://github.com/sakchaiwork24-hash/ce496-chumchon-survey) (GitHub Public Repository + ZIP สำรอง) |
+| **4** | **สไลด์นำเสนอ (PDF)** | `docs/CE496_FinalProject_MaewUan.pdf` (13 หน้า ส่งออกจาก PowerPoint ฟอนต์ไทยคมชัด) |
 
 ---
 
-## 1. วิธีติดตั้งและรันโปรเจกต์
+## 1. วิธีติดตั้ง ตั้งค่า และรันโปรเจกต์
 
 ### ความต้องการของระบบ
 - **Flutter SDK**: 3.50+ (Dart 3.14+)
-- **Chrome** (สำหรับเดโมหลักบน Web) และ/หรือ **Android SDK + JDK 21** (สำหรับ build/รัน Android APK)
+- **Android SDK + JDK 21** (สำหรับติดตั้ง/บิลด์ Android Release APK และรันบน Android Emulator / มือถือจริง)
+- **Chrome** (สำหรับเดโมสำรองบน Web)
 
-### ขั้นตอนรันและตรวจสอบ
+### ขั้นตอนรันและติดตั้งทดสอบ
 
-#### วิธีที่ 1: รันด่วน 1 คลิกสำหรับวันนำเสนอ (Windows PowerShell)
-- ดับเบิลคลิกไฟล์ `START_DEMO.bat` หรือรันใน PowerShell:
-```powershell
+#### วิธีที่ 1: ติดตั้งไฟล์ Release APK ลง Android โดยตรง (แนะนำสำหรับตรวจงาน)
+```bash
+# ติดตั้งลง Android Emulator หรือมือถือที่เปิด USB Debugging
+adb install -r chumchon_survey_team-2569-0010_release.apk
+
+# หรือบิลด์ Universal Release APK ใหม่จากซอร์สโค้ด (ฝัง Team ID ของกลุ่ม)
 cd chumchon_survey
-powershell -ExecutionPolicy Bypass -File .\start_demo.ps1
-
-# ออปชันเสริม:
-# .\start_demo.ps1 -TeamId "team-2569-0010" -RunTests   # รัน analyze + 17 tests ก่อนเปิดเดโม
-# .\start_demo.ps1 -SkipDocs                            # เปิดเฉพาะแอปบน Chrome ไม่เปิดสไลด์
-# .\start_demo.ps1 -UseFastWebBuild                     # เปิดจาก build/web ใน 1 วินาที
+flutter pub get
+flutter build apk --release --dart-define=TEAM_ID=team-2569-0010
+# ไฟล์ผลลัพธ์อยู่ที่: build/app/outputs/flutter-apk/app-release.apk (49.9 MB)
 ```
 
-#### วิธีที่ 2: รันด้วยคำสั่ง Flutter โดยตรง
+#### วิธีที่ 2: รันจากซอร์สโค้ดบน Android / Chrome Web
 ```bash
 cd chumchon_survey
 flutter pub get
 
-# รันเดโมหลักบน Chrome Web (แนบ Team ID)
-flutter run -d chrome --dart-define=TEAM_ID=team-2569-0010
+# รันบน Android Emulator หรือมือถือ Android ที่เชื่อมต่ออยู่
+flutter run --dart-define=TEAM_ID=team-2569-0010
 
-# Build Production Web และ Android Debug APK (สำรอง)
-flutter build web --dart-define=TEAM_ID=team-2569-0010
-flutter build apk --debug --dart-define=TEAM_ID=team-2569-0010
-# ไฟล์ APK สำรองอยู่ที่: build/app/outputs/flutter-apk/app-debug.apk (181.96 MB)
+# รันเดโมสำรองบน Chrome Web (หรือดับเบิลคลิก START_DEMO.bat บน Windows)
+flutter run -d chrome --dart-define=TEAM_ID=team-2569-0010
 
 # รันตรวจสอบโค้ดและชุดทดสอบอัตโนมัติที่ทำซ้ำได้
 flutter analyze
 flutter test -r expanded
 ```
 
-> หมายเหตุ: หากไม่ระบุ `--dart-define=TEAM_ID=...` แอปจะใช้ค่าเริ่มต้น `team-2569-0010` และสามารถเปลี่ยน `X-Team-ID` สดระหว่างเดโมได้ที่ไอคอนตั้งค่า (`tune`) มุมขวาบนของ AppBar
+> หมายเหตุ: หากไม่ระบุ `--dart-define=TEAM_ID=...` แอปจะใช้ค่าเริ่มต้น `team-2569-0010` และสามารถเปลี่ยน `X-Team-ID` สดระหว่างตรวจได้จากไอคอนตั้งค่า (`tune`) มุมขวาบนของ AppBar (ไฟล์ `android/app/src/main/AndroidManifest.xml` ประกาศ `<uses-permission android:name="android.permission.INTERNET" />` ครบถ้วนสำหรับโหมด Release)
 
 ---
 
@@ -112,10 +120,10 @@ flowchart TD
 3. **ข้อมูลผิดรูปแบบ (`invalid_json`, `wrong_type`, `missing_field`)**: โยน `DataFormatException` และแสดงหน้า `ข้อมูลจาก API ผิดรูปแบบ` (ไม่ล่มและไม่หลอกว่าว่าง)
 4. **บันทึกพลาด (`POST` / `PATCH` ล้มเหลว หรือตอบ HTTP 200 แต่ไม่ยืนยัน `data`)**: ล็อกปุ่มกันกดส่งซ้ำ เก็บข้อมูลที่พิมพ์ไว้ทั้งในฟอร์มและ Local Draft เพื่อกดส่งซ้ำได้ทันที
 
-### ผลการตรวจสอบล่าสุด
+### ผลการตรวจสอบล่าสุด (4 ธันวาคม 2569)
 - `flutter analyze`: **No issues found!**
 - `flutter test -r expanded`: **17 / 17 All tests passed!** (ครอบคลุม Unit 7, Local Storage 3, Widget ครบทั้ง 5 ฟีเจอร์และ 4 เคสข้อผิดพลาด 7)
-- Live API Smoke Test (`team-2569-0010`): `OPTIONS` CORS (HTTP 204) + `POST/GET/PATCH/DELETE` ครบทั้ง `responses`, `issues`, `polls` ผ่านทั้งหมดและลบคืนค่า 12 รายการตั้งต้นสะอาด
+- **Android 14 Release APK Live Verification**: บิลด์ `app-release.apk` (`49.9 MB`), ติดตั้งจริงผ่าน `adb install -r` บน Android 14 (`test_avd`), ทดสอบใช้งานครบ 5 ฟีเจอร์ + `am force-stop` เปิดใหม่ยืนยัน Local Persistence + เขียนจริง 3 เส้น (`POST /responses`, `POST/PATCH /issues`, `PATCH /polls`) + ล้างข้อมูลกลับ 12/12 สะอาด (หลักฐานวิดีโอ: [https://youtu.be/4eQJ00W8VA4](https://youtu.be/4eQJ00W8VA4))
 - Live Browser Visual QA (Playwright Chromium): 14 live HTTP 200 API calls, `0` console errors, `0` page errors
 
 ---

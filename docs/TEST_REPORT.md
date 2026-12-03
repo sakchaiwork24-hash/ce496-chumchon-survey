@@ -4,8 +4,9 @@
 - **ผู้จัดทำ**: ศักดิ์ชัย ดิษฐสร (รหัสนักศึกษา `1660903475`)
 - **กลุ่ม**: แมวอ้วนน (Solo Developer — 1 คน) | **Team ID**: `team-2569-0010`
 - **API ปลายทาง**: `https://buapi.gamification.in.th/api/v1/community-surveys/*`
-- **สภาพแวดล้อมทดสอบ**: Flutter `3.50.1` · Dart `3.14.0` · Android SDK `36.1.0` · OpenJDK `21` · Chrome Web
-- **วันที่ตรวจสอบ**: 1 ธันวาคม 2569
+- **สภาพแวดล้อมทดสอบ**: Flutter `3.50.1` · Dart `3.14.0` · Android SDK `36.1.0` · Android 14 Emulator (`test_avd`, 1080×2400) · OpenJDK `21` · Chrome Web
+- **วันที่ตรวจสอบล่าสุด**: 4 ธันวาคม 2569
+- **หลักฐานวิดีโอทดสอบจริง (YouTube)**: [https://youtu.be/4eQJ00W8VA4](https://youtu.be/4eQJ00W8VA4)
 
 ---
 
@@ -17,8 +18,9 @@
 flutter pub get
 flutter analyze
 flutter test -r expanded
+flutter build apk --release --dart-define=TEAM_ID=team-2569-0010
+adb install -r build/app/outputs/flutter-apk/app-release.apk
 flutter build web --dart-define=TEAM_ID=team-2569-0010
-flutter build apk --debug --dart-define=TEAM_ID=team-2569-0010
 ```
 
 ---
@@ -28,12 +30,13 @@ flutter build apk --debug --dart-define=TEAM_ID=team-2569-0010
 | รายการตรวจสอบ | เครื่องมือ / คำสั่ง | ผลลัพธ์จริง | สถานะ |
 | :--- | :--- | :--- | :---: |
 | **Static Analysis & Lint** | `flutter analyze` | `No issues found!` (0 errors, 0 warnings, 0 infos) | PASS |
-| **Automated Unit & Widget Tests** | `flutter test -r expanded` | **17 / 17 ผ่านทั้งหมด** (6 วินาที) | PASS |
+| **Automated Unit & Widget Tests** | `flutter test -r expanded` | **17 / 17 ผ่านทั้งหมด** (12 วินาที) | PASS |
+| **Android Universal Release APK** | `flutter build apk --release --dart-define=TEAM_ID=team-2569-0010` | `√ Built app-release.apk` (**49.9 MB**, SHA256 `32927D82...87A2B5F`, ฝังสิทธิ์ `INTERNET` + ชื่อแอป `เสียงชุมชน`) | PASS |
+| **Android 14 Live Install & E2E Run** | `adb install -r` บน Emulator `test_avd` (Android 14) | ติดตั้งสำเร็จ, ครบ 5 ฟีเจอร์ + `am force-stop` เปิดใหม่ยืนยัน Local Persistence + เขียนจริง 3 เส้น + Error 4+1 & HTTP 403 + คืนค่า API สะอาด 12/12 | PASS |
 | **Live CORS Preflight** | `OPTIONS /community-surveys/responses` | HTTP `204`, Allow-Origin `*`, Allow-Headers ครบ `X-Team-ID` | PASS |
 | **Live Reversible Write Smoke Test** | `POST → GET → PATCH → DELETE` (Live API) | ผ่านครบ 3 เส้นเขียน (`responses`, `issues`, `polls`) และลบคืนค่า 12 รายการตั้งต้น | PASS |
 | **Live Chrome Web Visual QA** | Playwright Chromium (`430×900 @2x`) | 14 live API GET `200 OK`, `0` console errors, `0` page errors, 6 หน้าจอชัดเจน | PASS |
-| **Production Web Build** | `flutter build web --dart-define=TEAM_ID=...` | `√ Built build\web` (78.4s, icon font tree-shaken 99.6%) | PASS |
-| **Android Debug APK Build** | `flutter build apk --debug --dart-define=TEAM_ID=...` | `√ Built build\app\outputs\flutter-apk\app-debug.apk` (181.96 MB, 56.1s) | PASS |
+| **Production Web Build** | `flutter build web --dart-define=TEAM_ID=...` | `√ Built build\web` (icon font tree-shaken 99.6%) | PASS |
 
 ---
 

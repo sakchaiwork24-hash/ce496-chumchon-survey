@@ -4,12 +4,13 @@
 
 ---
 
-## 1. ตัวเลข & คำสั่งที่ต้องจำให้ขึ้นใจ
-- **คำสั่งเปิดแอป**: `flutter run -d chrome --dart-define=TEAM_ID=team-2569-0010`
+## 1. ตัวเลข & คำสั่งที่ต้องจำให้ขึ้นใจ (กรอบนำเสนอ 15 นาที: สไลด์ 4 + เดโม 5.5 + Q&A 5.5)
+- **ไฟล์ส่งงานหลัก**: Release APK `49.9 MB` (ฝัง `INTERNET` + ชื่อ `เสียงชุมชน` + `TEAM_ID=team-2569-0010`) · YouTube: `https://youtu.be/4eQJ00W8VA4` · GitHub: `sakchaiwork24-hash/ce496-chumchon-survey`
+- **คำสั่งติดตั้ง/รัน**: `adb install -r chumchon_survey_team-2569-0010_release.apk` (หลักบน Android) | สำรอง Web: `flutter run -d chrome --dart-define=TEAM_ID=team-2569-0010`
 - **6 Resources ที่เชื่อมจริง**: `surveys`, `questions`, `responses`, `issues`, `polls`, `results` (ข้อมูลตั้งต้น 12 รายการ/เส้น)
 - **เขียนจริง 3 เส้น (เกินเกณฑ์ 2 เส้น)**: `POST /responses` (F2) · `POST /issues` + `PATCH /issues/:id` (F3) · `PATCH /polls/:id` (F4)
 - **Local Storage 3 กลุ่ม (`shared_preferences`)**: `Bookmarks`, `Draft Auto-Save (Survey & Issue)`, `Vote Guards (Issue/Poll/Submitted)`
-- **ผลทดสอบ**: `flutter analyze` = **0 issues** | `flutter test` = **17/17 ผ่าน (6s)** | Live API Smoke = **ผ่าน + ล้างสะอาด 12 รายการ** | Visual QA = **14 GET 200, 0 errors**
+- **ผลทดสอบ**: `flutter analyze` = **0 issues** | `flutter test` = **17/17 ผ่าน** | Android 14 Release APK = **ติดตั้ง/force-stop/CRUD ผ่านครบ + คืนค่าสะอาด 12/12**
 
 ---
 
@@ -17,6 +18,7 @@
 
 | ถ้าอาจารย์ถามเรื่อง... | ชี้ไฟล์ & ชื่อคลาส/เมธอด | คำตอบสั้น 1 ประโยค |
 | :--- | :--- | :--- |
+| ทำไม Release APK เรียก API บน Android ได้ | `android/app/src/main/AndroidManifest.xml` | เพิ่ม `<uses-permission android:name="android.permission.INTERNET" />` ใน main manifest เพราะ Flutter ใส่ให้เฉพาะโหมด debug ถ้าไม่เพิ่ม Release APK จะต่อเน็ตไม่ได้ |
 | ส่ง `X-Team-ID` / เปลี่ยน Team ID | `lib/config/app_config.dart` + `api_service.dart` (`_headers`) | อ่านจาก `--dart-define=TEAM_ID` แนบทุก request และเปลี่ยนสดได้ใน `DemoInspectorSheet` |
 | ทำไมภาษาไทยไม่เพี้ยน | `api_service.dart` (`_decodeJsonObject`) | ใช้ `utf8.decode(response.bodyBytes, allowMalformed: false)` ไม่พึ่ง `response.body` |
 | กติกา `POST` / `PATCH` | `api_service.dart` (`_writeItem`) | บังคับมี `title` ไม่ว่างทุกครั้ง และตรวจว่า `decoded['data']` เป็น `Map` ไม่เชื่อแค่ HTTP 200 |
@@ -47,10 +49,10 @@
 
 ---
 
-## 4. ลำดับคลิกเดโม 6 ขั้นตอน (ไม่เกิน 8 นาที)
-1. **F1 สำรวจ**: ค้นหา `"ความสะอาด"` → ล้าง → กรองชุมชน → **ปักหมุด** การ์ดแรก
-2. **F2 ทำแบบสำรวจ**: ชี้การ์ดเชื่อมโยง (`/results` + `/issues`) → เลือกคะแนน+พิมพ์ข้อความ → กดย้อนกลับโชว์ป้าย `มีร่างค้างไว้` → **กด `F5` รีเฟรช Chrome** → เข้าใหม่โชว์กู้ร่างอัตโนมัติ → กดส่งจริงโชว์ `รหัส #<id>`
-3. **F3 ประเด็น**: กด `สนับสนุน (+1)` (ยอดเพิ่ม + ล็อก `โหวตแล้ว`) → กด FAB `เสนอประเด็นใหม่` → ส่งจริง
-4. **F4 โพลโหวต**: ชี้ `จากประเด็น:` → เลือกตัวเลือก → กด `ยืนยันโหวต` (เปอร์เซ็นต์เปลี่ยน + ล็อก `คุณโหวตแล้ว`)
-5. **F5 สรุปผล**: ชี้ `API จริง 13 คำตอบ` ที่เพิ่มสด + การ์ด `หัวข้อควรเร่งปรับปรุงอันดับ 1` + ความเห็นล่าสุดที่เพิ่งพิมพ์
-6. **Demo Inspector (`tune` มุมขวาบน)**: กดไล่ `Empty` → `Slow 3s` → `Network Error` → `Malformed JSON` → `Write Failure (โชว์ข้อความไม่หาย)` → `ใส่รหัสผิด (HTTP 403 จริง)` → กด `คืนค่าปกติ`
+## 4. ลำดับคลิกเดโมสด 6 ขั้นตอน (5.5 นาทีบน Android Release APK `test_avd`)
+1. **F1 สำรวจ (40 วิ)**: ค้นหา `"ความสะอาด"` (หรือ `"12/1"`) → ล้าง → กรองชุมชน → **ปักหมุด** การ์ดแรก → กดชิป `ปักหมุด (1)`
+2. **F2 ทำแบบสำรวจ (1.25 นาที)**: ชี้การ์ดเชื่อมโยง (`/results` + `/issues`) → เลือกคะแนน+พิมพ์ข้อความ → กดย้อนกลับโชว์ป้าย `มีร่างค้างไว้` → **ปัดปิดแอปออกจาก Recent Apps แล้วเปิดแอป `"เสียงชุมชน"` ใหม่** → โชว์ปักหมุด+กู้ร่างอัตโนมัติ → กดส่งจริงโชว์ `รหัส #<id>`
+3. **F3 ประเด็น (50 วิ)**: กด `สนับสนุน (+1)` (ยอดเพิ่ม + ล็อก `โหวตแล้ว`) → กด FAB `เสนอประเด็นใหม่` → ส่งจริง
+4. **F4 โพลโหวต (30 วิ)**: ชี้ `จากประเด็น:` → เลือกตัวเลือก → กด `ยืนยันโหวต` (เปอร์เซ็นต์เปลี่ยน + ล็อก `คุณโหวตแล้ว`)
+5. **F5 สรุปผล (30 วิ)**: ชี้ `API จริง 13 คำตอบ` และ `ประเด็นชุมชน 13 เรื่อง` ที่เพิ่มสด + การ์ด `หัวข้อควรเร่งปรับปรุงอันดับ 1` + ความเห็นล่าสุดที่เพิ่งพิมพ์
+6. **Demo Inspector (`tune` มุมขวาบน · 1.75 นาที)**: กดไล่ `Empty` → `Malformed JSON` → `Network Error` → `Write Failure (โชว์ข้อความไม่หาย)` → `ใส่รหัสผิด (HTTP 403 จริง)` → กด `คืนค่าปกติ`
