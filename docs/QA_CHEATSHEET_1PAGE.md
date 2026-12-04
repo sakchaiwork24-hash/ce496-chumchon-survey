@@ -5,7 +5,7 @@
 ---
 
 ## 1. ตัวเลข & คำสั่งที่ต้องจำให้ขึ้นใจ (กรอบนำเสนอ 15 นาที: สไลด์ 4 + เดโม 5.5 + Q&A 5.5)
-- **ไฟล์ส่งงานหลัก**: Release APK `49.9 MB` (ฝัง `INTERNET` + ชื่อ `เสียงชุมชน` + `TEAM_ID=team-2569-0010`) · YouTube: `https://youtu.be/4eQJ00W8VA4` · GitHub: `sakchaiwork24-hash/ce496-chumchon-survey`
+- **ไฟล์ส่งงานหลัก (v2.0.0)**: Release APK `~50.7 MB` (ฝัง `INTERNET` + ชื่อ `เสียงชุมชน` + `TEAM_ID=team-2569-0010`) · YouTube: `https://youtu.be/cmNaPAX41z8` · GitHub: `sakchaiwork24-hash/ce496-chumchon-survey`
 - **คำสั่งติดตั้ง/รัน**: `adb install -r chumchon_survey_team-2569-0010_release.apk` (หลักบน Android) | สำรอง Web: `flutter run -d chrome --dart-define=TEAM_ID=team-2569-0010`
 - **6 Resources ที่เชื่อมจริง**: `surveys`, `questions`, `responses`, `issues`, `polls`, `results` (ข้อมูลตั้งต้น 12 รายการ/เส้น)
 - **เขียนจริง 3 เส้น (เกินเกณฑ์ 2 เส้น)**: `POST /responses` (F2) · `POST /issues` + `PATCH /issues/:id` (F3) · `PATCH /polls/:id` (F4)

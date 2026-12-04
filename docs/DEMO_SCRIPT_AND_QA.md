@@ -5,7 +5,7 @@
 - **กลุ่ม**: แมวอ้วนน (Solo Developer — 1 คน) | **Team ID**: `team-2569-0010`
 - **วันนำเสนอ**: 4 ธันวาคม 2569 (**ทีมละ 15 นาที รวม Demo และตอบคำถามรายบุคคล** → แบ่งจังหวะ **สไลด์ 4 นาที + เดโมสด 5.5 นาที + Q&A รายบุคคล 5.5 นาที**)
 - **แพลตฟอร์มเดโมหลัก**: **Android Release APK จริงบน Android Emulator (`test_avd`)** (`chumchon_survey_team-2569-0010_release.apk`, 49.9 MB) | **สำรอง**: Chrome Web (`START_DEMO.bat` / `flutter run -d chrome --dart-define=TEAM_ID=team-2569-0010`)
-- **ลิงก์อ้างอิงส่งงาน**: YouTube Demo [https://youtu.be/4eQJ00W8VA4](https://youtu.be/4eQJ00W8VA4) · GitHub [https://github.com/sakchaiwork24-hash/ce496-chumchon-survey](https://github.com/sakchaiwork24-hash/ce496-chumchon-survey)
+- **ลิงก์อ้างอิงส่งงาน (v2.0.0)**: YouTube Demo [https://youtu.be/cmNaPAX41z8](https://youtu.be/cmNaPAX41z8) · GitHub [https://github.com/sakchaiwork24-hash/ce496-chumchon-survey](https://github.com/sakchaiwork24-hash/ce496-chumchon-survey)
 
 ---
 

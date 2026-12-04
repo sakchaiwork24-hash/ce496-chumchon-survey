@@ -8,7 +8,7 @@
 - **API ปลายทาง**: `https://buapi.gamification.in.th/api/v1/community-surveys/*`
 - **สภาพแวดล้อมทดสอบ**: Flutter `3.50.1` · Dart `3.14.0` · Android SDK `36.1.0` · Android 14 Emulator (`test_avd`, 1080×2400) · OpenJDK `21` · Chrome Web
 - **วันที่ตรวจสอบล่าสุด**: 4 ธันวาคม 2569
-- **หลักฐานวิดีโอทดสอบจริง (YouTube)**: [https://youtu.be/4eQJ00W8VA4](https://youtu.be/4eQJ00W8VA4)
+- **หลักฐานวิดีโอทดสอบจริง (YouTube, v2.0.0)**: [https://youtu.be/cmNaPAX41z8](https://youtu.be/cmNaPAX41z8) (เวอร์ชัน v1.0.0 เดิม: [https://youtu.be/4eQJ00W8VA4](https://youtu.be/4eQJ00W8VA4))
 
 ---
 
