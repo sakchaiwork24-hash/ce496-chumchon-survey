@@ -18,7 +18,7 @@
 | **1** | **ไฟล์ Android Release APK** | [ดาวน์โหลด Release APK v2.0.0 (GitHub Releases)](https://github.com/sakchaiwork24-hash/ce496-chumchon-survey/releases/tag/v2.0.0) — Universal APK (`MaewUan_team-2569-0010_v2.0.0.apk`, `~50.7 MB`) + ZIP สำรอง ฝังสิทธิ์ `INTERNET` + ชื่อแอป `เสียงชุมชน` + `TEAM_ID=team-2569-0010` |
 | **2** | **ลิงก์ YouTube สาธิตการใช้งานจริง** | [https://youtu.be/cmNaPAX41z8](https://youtu.be/cmNaPAX41z8) (อัดจาก Release APK v2.0.0 โชว์ฟีเจอร์ F1–F5 อัปเกรดครบ + ระบบ Error Isolation 3 ชั้น) — เวอร์ชัน v1.0.0 เดิม: [https://youtu.be/4eQJ00W8VA4](https://youtu.be/4eQJ00W8VA4) |
 | **3** | **Source Code & README** | [https://github.com/sakchaiwork24-hash/ce496-chumchon-survey](https://github.com/sakchaiwork24-hash/ce496-chumchon-survey) (GitHub Public Repository, commit ล่าสุด `v2.0.0`) + ZIP สำรอง |
-| **4** | **สไลด์นำเสนอ (PDF)** | ⚠️ **ยังต้องอัปเดตสไลด์ตาม `docs/SLIDE_UPDATE_v2.0.0.md`** แล้วส่งออกทับ `docs/CE496_FinalProject_MaewUan.pdf` (13 หน้าเดิม + 2 สไลด์ใหม่) |
+| **4** | **สไลด์นำเสนอ (PDF)** | `docs/CE496_FinalProject_MaewUan.pdf` (15 หน้า — เดิม 13 หน้า + แทรก 2 สไลด์ใหม่: อัปเดต v2.0.0 และ Error Isolation 3 ชั้น + อัปเดตตัวเลขผลทดสอบ/ฟีเจอร์ทั่วทั้งชุด) |
 
 ---
 
