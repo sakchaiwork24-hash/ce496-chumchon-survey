@@ -10,7 +10,7 @@
 - **6 Resources ที่เชื่อมจริง**: `surveys`, `questions`, `responses`, `issues`, `polls`, `results` (ข้อมูลตั้งต้น 12 รายการ/เส้น)
 - **เขียนจริง 3 เส้น (เกินเกณฑ์ 2 เส้น)**: `POST /responses` (F2) · `POST /issues` + `PATCH /issues/:id` (F3) · `PATCH /polls/:id` (F4)
 - **Local Storage 3 กลุ่ม (`shared_preferences`)**: `Bookmarks`, `Draft Auto-Save (Survey & Issue)`, `Vote Guards (Issue/Poll/Submitted)`
-- **ผลทดสอบ**: `flutter analyze` = **0 issues** | `flutter test` = **17/17 ผ่าน** | Android 14 Release APK = **ติดตั้ง/force-stop/CRUD ผ่านครบ + คืนค่าสะอาด 12/12**
+- **ผลทดสอบ (v2.0.0)**: `flutter analyze` = **0 issues** | `flutter test` = **27/27 ผ่าน** | Android 14 Release APK = **ติดตั้ง/force-stop/CRUD ผ่านครบ + คืนค่าสะอาด 12/12**
 
 ---
 
@@ -56,3 +56,15 @@
 4. **F4 โพลโหวต (30 วิ)**: ชี้ `จากประเด็น:` → เลือกตัวเลือก → กด `ยืนยันโหวต` (เปอร์เซ็นต์เปลี่ยน + ล็อก `คุณโหวตแล้ว`)
 5. **F5 สรุปผล (30 วิ)**: ชี้ `API จริง 13 คำตอบ` และ `ประเด็นชุมชน 13 เรื่อง` ที่เพิ่มสด + การ์ด `หัวข้อควรเร่งปรับปรุงอันดับ 1` + ความเห็นล่าสุดที่เพิ่งพิมพ์
 6. **Demo Inspector (`tune` มุมขวาบน · 1.75 นาที)**: กดไล่ `Empty` → `Malformed JSON` → `Network Error` → `Write Failure (โชว์ข้อความไม่หาย)` → `ใส่รหัสผิด (HTTP 403 จริง)` → กด `คืนค่าปกติ`
+
+---
+
+## 5. v2.0.0 — อัปเดตแก้ฟีดแบคอาจารย์ (รู้จุดพัง + ฟีเจอร์บางเกินไป)
+
+| อาจารย์ถาม | ชี้ไฟล์ & คลาส | คำตอบสั้น 1 ประโยค |
+| :--- | :--- | :--- |
+| รู้ได้ยังไงว่าพังตรงไหน ไม่ใช่ทั้งหน้า | `common_models.dart` (`SectionState`) + `state_views.dart` (`SectionErrorBanner`) | ทุกหน้าแยกโหลดแต่ละ API เป็น `SectionState` อิสระ ส่วนไหนพังขึ้น banner เฉพาะส่วนนั้น ส่วนอื่นใช้งานต่อได้ |
+| ถ้า list มีบางรายการเสีย ทำยังไง | `common_models.dart` (`ParsedListResult`, `ItemParseIssue`) | ข้ามเฉพาะรายการที่ field ผิด type พร้อมระบุ record `#id` + field ที่เสีย ไม่ทิ้งทั้ง list (throw จริงเฉพาะพังหมดทุกตัว) |
+| ดู log error รวมได้ที่ไหน | `error_log_service.dart` + `error_diagnostics_sheet.dart` | ไอคอนแมลงมุม (`bug_report`) มุมขวาบน AppBar เปิด log ทุก error ในเซสชันพร้อมคัดลอกรายงานได้ |
+| F3 ทำอะไรเพิ่มจาก v1 | `issues_tab.dart` (`_advanceStatus`, `escalate_issue_poll_<id>`) | เลื่อนสถานะ `proposed→reviewing→approved` ผ่าน `PATCH /issues/:id` จริง และกดยกระดับส่งต่อไปเปิดร่างโพลใน F4 อัตโนมัติ |
+| ทำไมเพิ่งแก้คืนก่อนส่ง | — | อาจารย์ให้ feedback หลังพรีเซนต์และเปิดให้แก้ส่งใหม่ก่อน 23:59 คืนเดียวกัน จึงอัปเกรดเป็น v2.0.0 ตรงจุดที่ถูกทัก |

@@ -1,5 +1,6 @@
-// Shared API exception types, strict JSON validators, and common sub-models
-// for `buapi.gamification.in.th/api/v1/community-surveys/*`.
+// Shared API exception types, strict JSON validators with pinpoint fault
+// coordinates, partial-list recovery models, and common sub-models for
+// `buapi.gamification.in.th/api/v1/community-surveys/*`.
 
 class ApiException implements Exception {
   const ApiException(
@@ -8,6 +9,11 @@ class ApiException implements Exception {
     this.errorCode,
     this.scenario,
     this.requestId,
+    this.method,
+    this.endpoint,
+    this.screen,
+    this.section,
+    this.step,
   });
 
   final String message;
@@ -15,11 +21,51 @@ class ApiException implements Exception {
   final String? errorCode;
   final String? scenario;
   final String? requestId;
+  final String? method;
+  final String? endpoint;
+  final String? screen;
+  final String? section;
+  final String? step;
+
+  ApiException withContext({
+    String? screen,
+    String? section,
+    String? step,
+  }) {
+    return ApiException(
+      message,
+      statusCode: statusCode,
+      errorCode: errorCode,
+      scenario: scenario,
+      requestId: requestId,
+      method: method,
+      endpoint: endpoint,
+      screen: screen ?? this.screen,
+      section: section ?? this.section,
+      step: step ?? this.step,
+    );
+  }
+
+  String get locationSummary {
+    final parts = <String>[];
+    if (screen != null && screen!.isNotEmpty) parts.add(screen!);
+    if (section != null && section!.isNotEmpty) parts.add(section!);
+    if (step != null && step!.isNotEmpty) parts.add(step!);
+    if (method != null && endpoint != null) {
+      parts.add('$method $endpoint');
+    } else if (endpoint != null && endpoint!.isNotEmpty) {
+      parts.add(endpoint!);
+    }
+    return parts.join(' → ');
+  }
 
   String get referenceSummary {
     final parts = <String>[];
     if (statusCode != null) parts.add('HTTP $statusCode');
     if (errorCode != null && errorCode!.isNotEmpty) parts.add(errorCode!);
+    if (endpoint != null && endpoint!.isNotEmpty) {
+      parts.add(method != null ? '$method $endpoint' : endpoint!);
+    }
     if (scenario != null && scenario!.isNotEmpty) parts.add('X-Scenario: $scenario');
     if (requestId != null && requestId!.isNotEmpty) parts.add('X-Request-ID: $requestId');
     return parts.join(' • ');
@@ -31,20 +77,74 @@ class ApiException implements Exception {
 }
 
 /// Thrown when the server returns corrupted JSON, wrong field types, or missing
-/// required fields. Must NEVER be disguised as an "Empty" state.
+/// required fields. Carries pinpoint record/field coordinates and must NEVER be
+/// disguised as an "Empty" state.
 class DataFormatException implements Exception {
   const DataFormatException(
     this.message, {
     this.scenario,
     this.requestId,
+    this.endpoint,
+    this.screen,
+    this.section,
+    this.itemIndex,
+    this.recordId,
+    this.fieldPath,
+    this.expectedType,
+    this.actualValue,
   });
 
   final String message;
   final String? scenario;
   final String? requestId;
+  final String? endpoint;
+  final String? screen;
+  final String? section;
+  final int? itemIndex;
+  final String? recordId;
+  final String? fieldPath;
+  final String? expectedType;
+  final String? actualValue;
+
+  DataFormatException withContext({
+    String? endpoint,
+    String? screen,
+    String? section,
+    int? itemIndex,
+    String? recordId,
+    String? scenario,
+    String? requestId,
+  }) {
+    return DataFormatException(
+      message,
+      scenario: scenario ?? this.scenario,
+      requestId: requestId ?? this.requestId,
+      endpoint: endpoint ?? this.endpoint,
+      screen: screen ?? this.screen,
+      section: section ?? this.section,
+      itemIndex: itemIndex ?? this.itemIndex,
+      recordId: recordId ?? this.recordId,
+      fieldPath: fieldPath,
+      expectedType: expectedType,
+      actualValue: actualValue,
+    );
+  }
+
+  String get pinpointSummary {
+    final parts = <String>[];
+    if (endpoint != null && endpoint!.isNotEmpty) parts.add('Endpoint: $endpoint');
+    if (itemIndex != null) parts.add('รายการที่ #$itemIndex');
+    if (recordId != null && recordId!.isNotEmpty) parts.add('id: $recordId');
+    if (fieldPath != null && fieldPath!.isNotEmpty) parts.add('ฟิลด์: "$fieldPath"');
+    if (expectedType != null && actualValue != null) {
+      parts.add('คาดหวัง $expectedType แต่ได้ $actualValue');
+    }
+    return parts.join(' • ');
+  }
 
   String get referenceSummary {
     final parts = <String>[];
+    if (pinpointSummary.isNotEmpty) parts.add(pinpointSummary);
     if (scenario != null && scenario!.isNotEmpty) parts.add('X-Scenario: $scenario');
     if (requestId != null && requestId!.isNotEmpty) parts.add('X-Request-ID: $requestId');
     return parts.join(' • ');
@@ -55,21 +155,165 @@ class DataFormatException implements Exception {
       referenceSummary.isEmpty ? message : '$message ($referenceSummary)';
 }
 
-/// Strict parsing utilities that detect `missing_field` and `wrong_type` faults.
+/// Pinpoint record of a single corrupted item skipped during partial list recovery.
+class ItemParseIssue {
+  const ItemParseIssue({
+    required this.resource,
+    required this.endpoint,
+    required this.itemIndex,
+    required this.recordId,
+    required this.message,
+    this.fieldPath,
+    this.expectedType,
+    this.actualValue,
+    this.scenario,
+    this.requestId,
+  });
+
+  final String resource;
+  final String endpoint;
+  final int itemIndex; // 1-based position in JSON array
+  final String recordId;
+  final String message;
+  final String? fieldPath;
+  final String? expectedType;
+  final String? actualValue;
+  final String? scenario;
+  final String? requestId;
+
+  String get conciseLabel {
+    final buf = StringBuffer('รายการ #$itemIndex');
+    if (recordId.isNotEmpty && recordId != 'unknown') {
+      buf.write(' (id: $recordId)');
+    }
+    if (fieldPath != null && fieldPath!.isNotEmpty) {
+      buf.write(' • ฟิลด์ "$fieldPath"');
+    }
+    if (expectedType != null && actualValue != null) {
+      buf.write(' [คาดหวัง $expectedType แต่ได้ $actualValue]');
+    } else {
+      buf.write(' — $message');
+    }
+    return buf.toString();
+  }
+}
+
+/// Result of parsing an API list endpoint with Layer-2 item-level fault isolation.
+class ParsedListResult<T> {
+  const ParsedListResult({
+    required this.items,
+    this.issues = const [],
+    this.totalRawCount = 0,
+    this.endpoint = '',
+    this.scenario,
+    this.requestId,
+  });
+
+  final List<T> items;
+  final List<ItemParseIssue> issues;
+  final int totalRawCount;
+  final String endpoint;
+  final String? scenario;
+  final String? requestId;
+
+  bool get hasPartialErrors => issues.isNotEmpty;
+
+  ParsedListResult<T> whereItems(bool Function(T) test) {
+    return ParsedListResult<T>(
+      items: items.where(test).toList(),
+      issues: issues,
+      totalRawCount: totalRawCount,
+      endpoint: endpoint,
+      scenario: scenario,
+      requestId: requestId,
+    );
+  }
+}
+
+/// Layer-1 independent loading state per UI section so one failing endpoint
+/// never crashes unrelated sections on the same screen.
+class SectionState<T> {
+  const SectionState({
+    required this.sectionName,
+    required this.endpoint,
+    this.loading = true,
+    this.data,
+    this.error,
+    this.itemIssues = const [],
+  });
+
+  final String sectionName;
+  final String endpoint;
+  final bool loading;
+  final T? data;
+  final Object? error;
+  final List<ItemParseIssue> itemIssues;
+
+  bool get hasError => error != null;
+  bool get hasPartialIssues => itemIssues.isNotEmpty;
+
+  SectionState<T> asLoading() => SectionState<T>(
+        sectionName: sectionName,
+        endpoint: endpoint,
+        loading: true,
+        data: data,
+        error: null,
+        itemIssues: const [],
+      );
+
+  SectionState<T> asLoaded(T value, {List<ItemParseIssue> issues = const []}) =>
+      SectionState<T>(
+        sectionName: sectionName,
+        endpoint: endpoint,
+        loading: false,
+        data: value,
+        error: null,
+        itemIssues: issues,
+      );
+
+  SectionState<T> asFailed(Object err) => SectionState<T>(
+        sectionName: sectionName,
+        endpoint: endpoint,
+        loading: false,
+        data: data,
+        error: err,
+        itemIssues: const [],
+      );
+}
+
+/// Strict parsing utilities that detect `missing_field` and `wrong_type` faults
+/// with exact field path, expected type, and actual value diagnostics.
 class JsonGuard {
+  static String _describeValue(dynamic raw) {
+    if (raw == null) return 'null';
+    final s = raw.toString();
+    final preview = s.length > 36 ? '${s.substring(0, 36)}…' : s;
+    return '${raw.runtimeType}($preview)';
+  }
+
   static Map<String, dynamic> asObject(dynamic value, String context) {
     if (value is Map<String, dynamic>) return value;
     if (value is Map) {
       return value.map((k, v) => MapEntry(k.toString(), v));
     }
-    throw DataFormatException('ข้อมูล $context ไม่ใช่ JSON Object ที่ถูกต้อง');
+    throw DataFormatException(
+      'ข้อมูล $context ไม่ใช่ JSON Object ที่ถูกต้อง',
+      fieldPath: context,
+      expectedType: 'Object',
+      actualValue: _describeValue(value),
+    );
   }
 
   static String requireId(Map<String, dynamic> json, String context) {
     final raw = json['id'];
     if (raw is String && raw.trim().isNotEmpty) return raw.trim();
     if (raw is int) return raw.toString();
-    throw DataFormatException('ข้อมูล $context ขาดฟิลด์ id หรือชนิดข้อมูลไม่ถูกต้อง');
+    throw DataFormatException(
+      'ข้อมูล $context ขาดฟิลด์ id หรือชนิดข้อมูลไม่ถูกต้อง',
+      fieldPath: 'id',
+      expectedType: 'String|int',
+      actualValue: _describeValue(raw),
+    );
   }
 
   static String requireString(
@@ -79,16 +323,29 @@ class JsonGuard {
     bool allowEmpty = false,
   }) {
     if (!json.containsKey(key) || json[key] == null) {
-      throw DataFormatException('ข้อมูล $context ขาดฟิลด์ "$key"');
+      throw DataFormatException(
+        'ข้อมูล $context ขาดฟิลด์ "$key"',
+        fieldPath: key,
+        expectedType: 'String (จำเป็น)',
+        actualValue: 'missing/null',
+      );
     }
     final raw = json[key];
     if (raw is! String) {
       throw DataFormatException(
         'ฟิลด์ "$key" ใน $context มีชนิดข้อมูลผิด (คาดหวังข้อความ)',
+        fieldPath: key,
+        expectedType: 'String',
+        actualValue: _describeValue(raw),
       );
     }
     if (!allowEmpty && raw.trim().isEmpty) {
-      throw DataFormatException('ฟิลด์ "$key" ใน $context เป็นข้อความว่าง');
+      throw DataFormatException(
+        'ฟิลด์ "$key" ใน $context เป็นข้อความว่าง',
+        fieldPath: key,
+        expectedType: 'non-empty String',
+        actualValue: '""',
+      );
     }
     return raw;
   }
@@ -104,6 +361,9 @@ class JsonGuard {
     if (raw is! String) {
       throw DataFormatException(
         'ฟิลด์ "$key" ใน $context มีชนิดข้อมูลผิด (คาดหวังข้อความ)',
+        fieldPath: key,
+        expectedType: 'String',
+        actualValue: _describeValue(raw),
       );
     }
     return raw;
@@ -119,6 +379,9 @@ class JsonGuard {
     if (raw is! String) {
       throw DataFormatException(
         'ฟิลด์ "$key" ใน $context มีชนิดข้อมูลผิด (คาดหวังข้อความหรือ null)',
+        fieldPath: key,
+        expectedType: 'String|null',
+        actualValue: _describeValue(raw),
       );
     }
     final trimmed = raw.trim();
@@ -137,6 +400,9 @@ class JsonGuard {
     if (raw is num && raw == raw.roundToDouble()) return raw.toInt();
     throw DataFormatException(
       'ฟิลด์ "$key" ใน $context มีชนิดข้อมูลผิด (คาดหวังจำนวนเต็ม)',
+      fieldPath: key,
+      expectedType: 'int',
+      actualValue: _describeValue(raw),
     );
   }
 
@@ -151,6 +417,9 @@ class JsonGuard {
     if (raw is num) return raw.toDouble();
     throw DataFormatException(
       'ฟิลด์ "$key" ใน $context มีชนิดข้อมูลผิด (คาดหวังตัวเลข)',
+      fieldPath: key,
+      expectedType: 'double/num',
+      actualValue: _describeValue(raw),
     );
   }
 
@@ -165,6 +434,9 @@ class JsonGuard {
     if (raw is bool) return raw;
     throw DataFormatException(
       'ฟิลด์ "$key" ใน $context มีชนิดข้อมูลผิด (คาดหวัง true/false)',
+      fieldPath: key,
+      expectedType: 'bool',
+      actualValue: _describeValue(raw),
     );
   }
 
@@ -175,12 +447,23 @@ class JsonGuard {
   ) {
     final raw = json[key];
     if (raw is! List) {
-      throw DataFormatException('ฟิลด์ "$key" ใน $context ไม่ใช่รายการข้อความ');
+      throw DataFormatException(
+        'ฟิลด์ "$key" ใน $context ไม่ใช่รายการข้อความ',
+        fieldPath: key,
+        expectedType: 'List<String>',
+        actualValue: _describeValue(raw),
+      );
     }
     final out = <String>[];
-    for (final item in raw) {
+    for (var i = 0; i < raw.length; i++) {
+      final item = raw[i];
       if (item is! String) {
-        throw DataFormatException('สมาชิกใน "$key" ของ $context ไม่ใช่ข้อความ');
+        throw DataFormatException(
+          'สมาชิกใน "$key[$i]" ของ $context ไม่ใช่ข้อความ',
+          fieldPath: '$key[$i]',
+          expectedType: 'String',
+          actualValue: _describeValue(item),
+        );
       }
       out.add(item);
     }
@@ -194,16 +477,27 @@ class JsonGuard {
   ) {
     final raw = json[key];
     if (raw is! List) {
-      throw DataFormatException('ฟิลด์ "$key" ใน $context ไม่ใช่รายการตัวเลข');
+      throw DataFormatException(
+        'ฟิลด์ "$key" ใน $context ไม่ใช่รายการตัวเลข',
+        fieldPath: key,
+        expectedType: 'List<int>',
+        actualValue: _describeValue(raw),
+      );
     }
     final out = <int>[];
-    for (final item in raw) {
+    for (var i = 0; i < raw.length; i++) {
+      final item = raw[i];
       if (item is int) {
         out.add(item);
       } else if (item is num && item == item.roundToDouble()) {
         out.add(item.toInt());
       } else {
-        throw DataFormatException('สมาชิกใน "$key" ของ $context ไม่ใช่จำนวนเต็ม');
+        throw DataFormatException(
+          'สมาชิกใน "$key[$i]" ของ $context ไม่ใช่จำนวนเต็ม',
+          fieldPath: '$key[$i]',
+          expectedType: 'int',
+          actualValue: _describeValue(item),
+        );
       }
     }
     return out;

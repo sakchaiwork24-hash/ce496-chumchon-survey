@@ -1,5 +1,7 @@
 # รายงานผลการทดสอบระบบที่ทำซ้ำได้ (Repeatable Test Report)
 
+> **อัปเดต v2.0.0**: หลังแก้ฟีดแบคอาจารย์ (3-Layer Error Isolation + อัปเกรด F1/F3/F4/F5) ชุดทดสอบเพิ่มจาก 17 → **27 กรณี ผ่านครบ 27/27** รายละเอียดเพิ่มเติมอยู่หมวด 6
+
 - **โครงงาน**: เสียงชุมชน (`chumchon_survey`) — CE496 / CE454 Final Project
 - **ผู้จัดทำ**: ศักดิ์ชัย ดิษฐสร (รหัสนักศึกษา `1660903475`)
 - **กลุ่ม**: แมวอ้วนน (Solo Developer — 1 คน) | **Team ID**: `team-2569-0010`
@@ -98,3 +100,33 @@ flutter build web --dart-define=TEAM_ID=team-2569-0010
 - `0` Console Errors และ `0` Uncaught Page Errors
 - **ข้อบกพร่องที่ตรวจพบและแก้ไขระหว่าง Visual QA**: รอบแรกพบข้อความรองบนการ์ด KPI ของ `DashboardTab` ถูกตัดท้าย (`...`) บนจอแคบ 430px จึงปรับขนาด padding/avatar และข้อความเป็น `API จริง 3.75/5` / `API จริง 12 คำตอบ` แล้วรันทดสอบ + บิลด์ + จับภาพยืนยันใหม่จนแสดงครบถ้วน 100%
 - ภาพหน้าจอหลักฐานทั้งหมดเก็บอยู่ที่ `docs/screenshots/01_surveys_tab.png` ถึง `06_demo_inspector.png`
+
+---
+
+## 6. v2.0.0 — ชุดทดสอบเพิ่มเติมหลังแก้ฟีดแบคอาจารย์ (`test/v2_fault_isolation_and_features_test.dart`)
+
+**ผลล่าสุด**: `flutter analyze` → `No issues found!` | `flutter test -r expanded` → **27 / 27 ผ่านทั้งหมด** (เดิม 17 + ใหม่ 10)
+
+### 6.1 กรณีทดสอบใหม่ 10 กรณี
+
+| # | ชื่อกรณีทดสอบ | สิ่งที่ตรวจสอบ |
+| :-: | :--- | :--- |
+| 18 | `Layer 2: skips only 1 corrupted item, keeps valid items, and pinpoints #id + field` | ตัดรายการเสียออกเฉพาะตัว ไม่ทิ้งทั้ง list |
+| 19 | `Layer 2: throws DataFormatException when ALL items in non-empty list are corrupted` | throw เฉพาะกรณีพังหมดทุกรายการ |
+| 20 | `Layer 1 Widget: SurveyDetailScreen stays usable when /results & /issues fail` | หน้า F2 ยังใช้งานได้แม้ 2 section ที่เชื่อมโยงพัง |
+| 21 | `Layer 1 Widget: DashboardTab isolates failed /results & /issues` | หน้า F5 แยก section พังได้โดยไม่กระทบ section อื่น |
+| 22 | `Layer 2 Widget: SurveysTab displays PartialParseWarningBanner and expands exact #id + field` | UI แสดงแถบเตือนพร้อมระบุ record/field ที่ผิด |
+| 23 | `F1: 2-step Survey+Question wizard recovers cleanly when Step 2 fails without duplicating Step 1` | กันสร้าง survey ซ้ำเมื่อ retry เฉพาะ Step 2 |
+| 24 | `F4: PollsTab creates new multi-option poll (POST /polls) and toggles Close/Open (PATCH)` | สร้างโพล 2–5 ตัวเลือก + ปิด/เปิดโหวตจริง |
+| 25 | `F5: DashboardTab renders Side-by-Side Community Comparison & < 3.5 threshold filter` | การ์ดเปรียบเทียบ 2 ชุมชน + ตัวกรองคะแนนต่ำ |
+| 26 | `F2: SurveyDetailScreen answers a non-active question then edits & deletes own response` | ตอบหลายคำถาม + แก้ไข/ลบคำตอบตัวเองผ่าน `PATCH`/`DELETE` จริง |
+| 27 | `F3: Issue status advances via PATCH and "escalate to poll" hands off a pre-filled Poll draft` | เลื่อนสถานะประเด็นผ่าน `PATCH` จริง + ส่งต่อ issue ไปเปิดร่างโพลใน F4 |
+
+### 6.2 บั๊กจริงที่พบและแก้ระหว่างขยายชุดทดสอบ (ไม่ใช่แค่ปรับเทสต์)
+
+ชุดทดสอบ v2.0.0 เดิมมี 3 จุดเขียน `test(...)` แทนที่จะเป็น `testWidgets(...)` ทำให้ **ทั้งไฟล์คอมไพล์ไม่ผ่านมาก่อน** (เทสต์ทั้งหมดในไฟล์นี้ไม่เคยถูกรันจริงเลย) หลังแก้ให้คอมไพล์ผ่านแล้วรันซ้ำ พบบั๊กจริงที่ยังไม่เคยถูกตรวจพบมาก่อน 2 จุด:
+
+1. **`TextEditingController` dispose race ใน `_openEditResponseDialog`** (`lib/screens/survey_detail_screen.dart`) — เดิม dispose ตัวควบคุมทันทีหลัง `Navigator.pop` ทำให้ชนกับ exit transition ของ `AlertDialog` (ที่ยังมีหลายเฟรมค้างอยู่) เกิด error `"A TextEditingController was used after being disposed"` ระหว่างแก้ไขคำตอบ → แก้โดยเลื่อน dispose ออกไป 400ms ให้ transition จบก่อน
+2. **RenderFlex overflow ในการ์ดแท็บแบบสำรวจ** (`lib/screens/surveys_tab.dart`) — แถวข้อมูล (จำนวนคำตอบ/วันที่ปิด/ปุ่มสถานะ/ลูกศร "ทำแบบสำรวจ") ใช้ `Row` ที่ไม่ยอมตัดบรรทัด ทำให้ล้นจอในขนาดมือถือจริง/Chrome Web Mockup (`460px`) → แก้โดยเปลี่ยนเป็น `Wrap` ให้แต่ละส่วนตัดบรรทัดได้เมื่อพื้นที่ไม่พอ
+
+ทั้งสองบั๊กนี้ยืนยันว่า "27/27 ผ่าน" ไม่ใช่แค่เขียนเทสต์ให้ผ่านตามข้อมูลจำลอง แต่เป็นการตรวจจับและแก้ปัญหาจริงในแอปด้วย

@@ -11,6 +11,33 @@ class SurveyDraft {
   bool get hasContent => rating != null || comment.trim().isNotEmpty;
 }
 
+class NewSurveyDraft {
+  const NewSurveyDraft({
+    this.title = '',
+    this.description = '',
+    this.communityName = 'ชุมชนบ้านสวนสุข',
+    this.endsOn = '2026-12-31',
+    this.anonymous = true,
+    this.questionTitle = '',
+    this.minLabel = 'ควรปรับปรุงมาก',
+    this.maxLabel = 'พึงพอใจมาก',
+  });
+
+  final String title;
+  final String description;
+  final String communityName;
+  final String endsOn;
+  final bool anonymous;
+  final String questionTitle;
+  final String minLabel;
+  final String maxLabel;
+
+  bool get hasContent =>
+      title.trim().isNotEmpty ||
+      description.trim().isNotEmpty ||
+      questionTitle.trim().isNotEmpty;
+}
+
 class IssueDraft {
   const IssueDraft({
     this.surveyId = '',
@@ -27,23 +54,55 @@ class IssueDraft {
   bool get hasContent => title.trim().isNotEmpty || description.trim().isNotEmpty;
 }
 
+class NewPollDraft {
+  const NewPollDraft({
+    this.issueId = '',
+    this.title = '',
+    this.description = '',
+    this.options = const ['', ''],
+    this.closesOn = '2026-12-31',
+  });
+
+  final String issueId;
+  final String title;
+  final String description;
+  final List<String> options;
+  final String closesOn;
+
+  bool get hasContent =>
+      title.trim().isNotEmpty ||
+      description.trim().isNotEmpty ||
+      options.any((o) => o.trim().isNotEmpty);
+}
+
 /// Persistent local device storage using `shared_preferences`.
 /// Works seamlessly on both Android (`SharedPreferences`) and Chrome Web (`localStorage`).
 ///
-/// Stores 3 genuinely useful user-facing datasets that survive app restarts:
+/// Stores 4 genuinely useful user-facing datasets that survive app restarts:
 /// 1. Bookmarked survey IDs (Feature 1)
-/// 2. Auto-saved in-progress drafts for survey responses & new issue forms (Features 2 & 3)
-/// 3. Local vote/submission history to prevent duplicate voting & track participation (Features 2, 3 & 4)
+/// 2. Auto-saved in-progress drafts (New Survey, Survey Responses, New Issue, New Poll)
+/// 3. Local vote/submission history to prevent duplicate voting & track participation
+/// 4. Own submitted response IDs so users can edit/delete their own answers (Feature 2)
 class LocalStorageService {
   static const _kBookmarks = 'ce496_bookmarked_surveys';
   static const _kUpvotedIssues = 'ce496_upvoted_issues';
   static const _kSubmittedSurveys = 'ce496_submitted_surveys';
+  static const _kMyResponseIds = 'ce496_my_response_ids';
   static const _kPollVotes = 'ce496_poll_votes_json';
   static const _kSurveyDraftPrefix = 'ce496_survey_draft_';
+  static const _kNewSurveyDraft = 'ce496_new_survey_draft_json';
   static const _kIssueDraft = 'ce496_issue_draft_json';
+  static const _kNewPollDraft = 'ce496_new_poll_draft_json';
   static const _kTeamIdOverride = 'ce496_team_id_override';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
+
+  String _surveyDraftKey(String surveyId, {String? questionId}) {
+    if (questionId == null || questionId.isEmpty) {
+      return '$_kSurveyDraftPrefix$surveyId';
+    }
+    return '$_kSurveyDraftPrefix${surveyId}_q_$questionId';
+  }
 
   // ---- 1. Bookmarks ----
   Future<Set<String>> getBookmarkedSurveyIds() async {
@@ -63,10 +122,11 @@ class LocalStorageService {
     return current;
   }
 
-  // ---- 2. Survey Response Auto-Save Drafts ----
-  Future<SurveyDraft> getSurveyDraft(String surveyId) async {
+  // ---- 2. Survey Response Auto-Save Drafts (Single & Multi-Question) ----
+  Future<SurveyDraft> getSurveyDraft(String surveyId, {String? questionId}) async {
     final prefs = await _prefs;
-    final raw = prefs.getString('$_kSurveyDraftPrefix$surveyId');
+    final raw = prefs.getString(_surveyDraftKey(surveyId, questionId: questionId)) ??
+        (questionId != null ? prefs.getString('$_kSurveyDraftPrefix$surveyId') : null);
     if (raw == null || raw.isEmpty) return const SurveyDraft();
     try {
       final decoded = jsonDecode(raw);
@@ -83,27 +143,83 @@ class LocalStorageService {
 
   Future<void> saveSurveyDraft(
     String surveyId, {
+    String? questionId,
     required int? rating,
     required String comment,
   }) async {
     final prefs = await _prefs;
-    final key = '$_kSurveyDraftPrefix$surveyId';
+    final key = _surveyDraftKey(surveyId, questionId: questionId);
     if (rating == null && comment.trim().isEmpty) {
       await prefs.remove(key);
+      if (questionId != null) {
+        await prefs.remove('$_kSurveyDraftPrefix$surveyId');
+      }
       return;
     }
-    await prefs.setString(
-      key,
-      jsonEncode({'rating': rating, 'comment': comment}),
-    );
+    final payload = jsonEncode({'rating': rating, 'comment': comment});
+    await prefs.setString(key, payload);
+    // Keep survey-level indicator key in sync so SurveysTab badge detects drafts fast.
+    if (questionId != null && questionId.isNotEmpty) {
+      await prefs.setString('$_kSurveyDraftPrefix$surveyId', payload);
+    }
   }
 
-  Future<void> clearSurveyDraft(String surveyId) async {
+  Future<void> clearSurveyDraft(String surveyId, {String? questionId}) async {
     final prefs = await _prefs;
+    await prefs.remove(_surveyDraftKey(surveyId, questionId: questionId));
     await prefs.remove('$_kSurveyDraftPrefix$surveyId');
   }
 
-  // ---- 3. New Issue Auto-Save Draft ----
+  // ---- 2b. New Survey Creator Draft (Feature 1) ----
+  Future<NewSurveyDraft> getNewSurveyDraft() async {
+    final prefs = await _prefs;
+    final raw = prefs.getString(_kNewSurveyDraft);
+    if (raw == null || raw.isEmpty) return const NewSurveyDraft();
+    try {
+      final d = jsonDecode(raw);
+      if (d is Map<String, dynamic>) {
+        return NewSurveyDraft(
+          title: (d['title'] ?? '').toString(),
+          description: (d['description'] ?? '').toString(),
+          communityName: (d['communityName'] ?? 'ชุมชนบ้านสวนสุข').toString(),
+          endsOn: (d['endsOn'] ?? '2026-12-31').toString(),
+          anonymous: d['anonymous'] is bool ? d['anonymous'] as bool : true,
+          questionTitle: (d['questionTitle'] ?? '').toString(),
+          minLabel: (d['minLabel'] ?? 'ควรปรับปรุงมาก').toString(),
+          maxLabel: (d['maxLabel'] ?? 'พึงพอใจมาก').toString(),
+        );
+      }
+    } catch (_) {}
+    return const NewSurveyDraft();
+  }
+
+  Future<void> saveNewSurveyDraft(NewSurveyDraft draft) async {
+    final prefs = await _prefs;
+    if (!draft.hasContent) {
+      await prefs.remove(_kNewSurveyDraft);
+      return;
+    }
+    await prefs.setString(
+      _kNewSurveyDraft,
+      jsonEncode({
+        'title': draft.title,
+        'description': draft.description,
+        'communityName': draft.communityName,
+        'endsOn': draft.endsOn,
+        'anonymous': draft.anonymous,
+        'questionTitle': draft.questionTitle,
+        'minLabel': draft.minLabel,
+        'maxLabel': draft.maxLabel,
+      }),
+    );
+  }
+
+  Future<void> clearNewSurveyDraft() async {
+    final prefs = await _prefs;
+    await prefs.remove(_kNewSurveyDraft);
+  }
+
+  // ---- 3. New Issue Auto-Save Draft (Feature 3) ----
   Future<IssueDraft> getIssueDraft() async {
     final prefs = await _prefs;
     final raw = prefs.getString(_kIssueDraft);
@@ -144,7 +260,54 @@ class LocalStorageService {
     await prefs.remove(_kIssueDraft);
   }
 
-  // ---- 4. Vote Guards & Participation History ----
+  // ---- 3b. New Poll Auto-Save Draft (Feature 4) ----
+  Future<NewPollDraft> getNewPollDraft() async {
+    final prefs = await _prefs;
+    final raw = prefs.getString(_kNewPollDraft);
+    if (raw == null || raw.isEmpty) return const NewPollDraft();
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        final rawOpts = decoded['options'];
+        final opts = rawOpts is List
+            ? rawOpts.map((e) => e.toString()).toList()
+            : const <String>['', ''];
+        return NewPollDraft(
+          issueId: (decoded['issueId'] ?? '').toString(),
+          title: (decoded['title'] ?? '').toString(),
+          description: (decoded['description'] ?? '').toString(),
+          options: opts.length >= 2 ? opts : const ['', ''],
+          closesOn: (decoded['closesOn'] ?? '2026-12-31').toString(),
+        );
+      }
+    } catch (_) {}
+    return const NewPollDraft();
+  }
+
+  Future<void> saveNewPollDraft(NewPollDraft draft) async {
+    final prefs = await _prefs;
+    if (!draft.hasContent) {
+      await prefs.remove(_kNewPollDraft);
+      return;
+    }
+    await prefs.setString(
+      _kNewPollDraft,
+      jsonEncode({
+        'issueId': draft.issueId,
+        'title': draft.title,
+        'description': draft.description,
+        'options': draft.options,
+        'closesOn': draft.closesOn,
+      }),
+    );
+  }
+
+  Future<void> clearNewPollDraft() async {
+    final prefs = await _prefs;
+    await prefs.remove(_kNewPollDraft);
+  }
+
+  // ---- 4. Vote Guards, Participation & Own Responses ----
   Future<Set<String>> getUpvotedIssueIds() async {
     final prefs = await _prefs;
     return (prefs.getStringList(_kUpvotedIssues) ?? const <String>[]).toSet();
@@ -193,6 +356,27 @@ class LocalStorageService {
     final current = (prefs.getStringList(_kSubmittedSurveys) ?? const <String>[]).toSet();
     current.add(surveyId);
     await prefs.setStringList(_kSubmittedSurveys, current.toList()..sort());
+    return current;
+  }
+
+  Future<Set<String>> getMyResponseIds() async {
+    final prefs = await _prefs;
+    return (prefs.getStringList(_kMyResponseIds) ?? const <String>[]).toSet();
+  }
+
+  Future<Set<String>> addMyResponseId(String responseId) async {
+    final prefs = await _prefs;
+    final current = (prefs.getStringList(_kMyResponseIds) ?? const <String>[]).toSet();
+    current.add(responseId);
+    await prefs.setStringList(_kMyResponseIds, current.toList()..sort());
+    return current;
+  }
+
+  Future<Set<String>> removeMyResponseId(String responseId) async {
+    final prefs = await _prefs;
+    final current = (prefs.getStringList(_kMyResponseIds) ?? const <String>[]).toSet();
+    current.remove(responseId);
+    await prefs.setStringList(_kMyResponseIds, current.toList()..sort());
     return current;
   }
 

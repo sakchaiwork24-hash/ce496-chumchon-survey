@@ -7,8 +7,8 @@ import '../services/api_service.dart';
 import '../services/local_storage_service.dart';
 import '../widgets/state_views.dart';
 
-/// Feature 3: เสนอประเด็นปรับปรุงชุมชน & โหวตสนับสนุน
-/// (surveys + issues + POST /issues + PATCH /issues/:id + Local Draft & Vote Guard).
+/// Feature 3: เสนอประเด็นปรับปรุงชุมชน โหวตสนับสนุน อัปเดตสถานะ
+/// และยกระดับประเด็นที่อนุมัติแล้วไปเปิดโพลโหวต (F3 -> F4) พร้อม Layer-1/2 Error Isolation.
 class IssuesTab extends StatefulWidget {
   const IssuesTab({
     super.key,
@@ -16,25 +16,38 @@ class IssuesTab extends StatefulWidget {
     required this.storage,
     required this.refreshSignal,
     required this.onDataMutated,
+    this.onOpenDiagnostics,
+    this.onEscalateToPoll,
+    this.prefillSurvey,
+    this.prefillToken = 0,
   });
 
   final CommunitySurveyApiService api;
   final LocalStorageService storage;
   final int refreshSignal;
   final VoidCallback onDataMutated;
+  final VoidCallback? onOpenDiagnostics;
+  final void Function(CommunityIssue issue)? onEscalateToPoll;
+  final Survey? prefillSurvey;
+  final int prefillToken;
 
   @override
   State<IssuesTab> createState() => _IssuesTabState();
 }
 
 class _IssuesTabState extends State<IssuesTab> {
-  bool _loading = true;
-  Object? _error;
+  SectionState<List<CommunityIssue>> _issuesSec = const SectionState(
+    sectionName: 'รายการประเด็นชุมชน',
+    endpoint: 'GET /community-surveys/issues',
+  );
+  SectionState<List<Survey>> _surveysSec = const SectionState(
+    sectionName: 'ข้อมูลแบบสำรวจเชื่อมโยง',
+    endpoint: 'GET /community-surveys/surveys',
+  );
 
-  List<CommunityIssue> _issues = const [];
-  List<Survey> _surveys = const [];
   Set<String> _upvotedIds = const {};
   final Set<String> _votingIds = {};
+  final Set<String> _statusBusyIds = {};
 
   String _statusFilter = 'all';
   bool _sortByVotes = true;
@@ -42,46 +55,71 @@ class _IssuesTabState extends State<IssuesTab> {
   @override
   void initState() {
     super.initState();
-    _loadData();
+    _loadAllSections();
   }
 
   @override
   void didUpdateWidget(covariant IssuesTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.refreshSignal != widget.refreshSignal) {
-      _loadData();
+      _loadAllSections();
+    }
+    if (oldWidget.prefillToken != widget.prefillToken &&
+        widget.prefillSurvey != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _openCreateIssueSheet(initialSurveyId: widget.prefillSurvey!.id);
+        }
+      });
     }
   }
 
-  Future<void> _loadData() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _loadAllSections() async {
+    await Future.wait([
+      _loadLocalVotes(),
+      _loadIssues(),
+      _loadSurveys(),
+    ]);
+  }
+
+  Future<void> _loadLocalVotes() async {
+    final up = await widget.storage.getUpvotedIssueIds();
+    if (!mounted) return;
+    setState(() => _upvotedIds = up);
+  }
+
+  Future<void> _loadIssues() async {
+    setState(() => _issuesSec = _issuesSec.asLoading());
     try {
-      final results = await Future.wait([
-        widget.api.fetchIssues(),
-        widget.api.fetchSurveys(),
-        widget.storage.getUpvotedIssueIds(),
-      ]);
+      final res = await widget.api.fetchIssuesDetailed(
+        screen: 'IssuesTab',
+        section: _issuesSec.sectionName,
+      );
       if (!mounted) return;
-      setState(() {
-        _issues = results[0] as List<CommunityIssue>;
-        _surveys = results[1] as List<Survey>;
-        _upvotedIds = results[2] as Set<String>;
-        _loading = false;
-      });
+      setState(() => _issuesSec = _issuesSec.asLoaded(res.items, issues: res.issues));
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e;
-        _loading = false;
-      });
+      setState(() => _issuesSec = _issuesSec.asFailed(e));
+    }
+  }
+
+  Future<void> _loadSurveys() async {
+    setState(() => _surveysSec = _surveysSec.asLoading());
+    try {
+      final res = await widget.api.fetchSurveysDetailed(
+        screen: 'IssuesTab',
+        section: _surveysSec.sectionName,
+      );
+      if (!mounted) return;
+      setState(() => _surveysSec = _surveysSec.asLoaded(res.items, issues: res.issues));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _surveysSec = _surveysSec.asFailed(e));
     }
   }
 
   Future<void> _upvote(CommunityIssue issue) async {
-    if (_votingIds.contains(issue.id)) return; // Double-submit lock
+    if (_votingIds.contains(issue.id)) return;
     if (_upvotedIds.contains(issue.id)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('คุณได้โหวตสนับสนุนประเด็นนี้ไปแล้วบนเครื่องนี้')),
@@ -93,12 +131,11 @@ class _IssuesTabState extends State<IssuesTab> {
     try {
       final updated = await widget.api.upvoteIssue(issue);
       final nextUpvoted = await widget.storage.markIssueUpvoted(issue.id);
-      final refreshed = await widget.api.fetchIssues();
+      await _loadIssues();
       if (!mounted) return;
       setState(() {
         _votingIds.remove(issue.id);
         _upvotedIds = nextUpvoted;
-        _issues = refreshed;
       });
       widget.onDataMutated();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -120,24 +157,60 @@ class _IssuesTabState extends State<IssuesTab> {
     }
   }
 
-  Future<void> _openCreateIssueSheet() async {
+  Future<void> _advanceStatus(CommunityIssue issue) async {
+    if (_statusBusyIds.contains(issue.id)) return;
+    final cur = issue.status.toLowerCase();
+    final nextStatus = cur == 'proposed'
+        ? 'reviewing'
+        : (cur == 'reviewing' ? 'approved' : 'proposed');
+    final nextLabel = nextStatus == 'reviewing'
+        ? 'กำลังพิจารณา'
+        : (nextStatus == 'approved' ? 'อนุมัติแล้ว' : 'เสนอเรื่อง');
+
+    setState(() => _statusBusyIds.add(issue.id));
+    try {
+      await widget.api.updateIssueStatus(issue, nextStatus);
+      await _loadIssues();
+      widget.onDataMutated();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('อัปเดตสถานะ "${issue.title}" เป็น "$nextLabel" แล้ว'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Theme.of(context).colorScheme.error,
+          content: Text('อัปเดตสถานะไม่สำเร็จ: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _statusBusyIds.remove(issue.id));
+    }
+  }
+
+  Future<void> _openCreateIssueSheet({String? initialSurveyId}) async {
     final created = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       builder: (_) => _CreateIssueSheet(
         api: widget.api,
         storage: widget.storage,
-        surveys: _surveys,
+        surveys: _surveysSec.data ?? const [],
+        initialSurveyId: initialSurveyId,
       ),
     );
     if (created == true) {
-      await _loadData();
+      await _loadIssues();
       widget.onDataMutated();
     }
   }
 
   List<CommunityIssue> get _filteredIssues {
-    final list = _issues.where((i) {
+    final source = _issuesSec.data ?? const <CommunityIssue>[];
+    final list = source.where((i) {
       if (_statusFilter != 'all' && i.status.toLowerCase() != _statusFilter) {
         return false;
       }
@@ -159,7 +232,7 @@ class _IssuesTabState extends State<IssuesTab> {
   }
 
   String _surveyNameFor(String surveyId) {
-    for (final s in _surveys) {
+    for (final s in (_surveysSec.data ?? const <Survey>[])) {
       if (s.id == surveyId) return s.title;
     }
     return surveyId.isEmpty ? 'ประเด็นชุมชนทั่วไป' : 'แบบสำรวจ #$surveyId';
@@ -187,13 +260,29 @@ class _IssuesTabState extends State<IssuesTab> {
     }
   }
 
+  String _nextStatusActionLabel(String status) {
+    switch (status.toLowerCase()) {
+      case 'proposed':
+        return 'รับพิจารณา';
+      case 'reviewing':
+        return 'อนุมัติ';
+      default:
+        return 'เปิดพิจารณาใหม่';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
+    final issues = _issuesSec.data ?? const <CommunityIssue>[];
+    if (_issuesSec.loading && issues.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_error != null) {
-      return ErrorRetryView(error: _error!, onRetry: _loadData);
+    if (_issuesSec.hasError && issues.isEmpty) {
+      return ErrorRetryView(
+        error: _issuesSec.error!,
+        onRetry: _loadAllSections,
+        onOpenDiagnostics: widget.onOpenDiagnostics,
+      );
     }
 
     final filtered = _filteredIssues;
@@ -201,12 +290,12 @@ class _IssuesTabState extends State<IssuesTab> {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('open_create_issue_fab'),
-        onPressed: _openCreateIssueSheet,
+        onPressed: () => _openCreateIssueSheet(),
         icon: const Icon(Icons.add_comment_outlined),
         label: const Text('เสนอประเด็นใหม่'),
       ),
       body: RefreshIndicator(
-        onRefresh: _loadData,
+        onRefresh: _loadAllSections,
         child: Column(
           children: [
             SingleChildScrollView(
@@ -235,6 +324,24 @@ class _IssuesTabState extends State<IssuesTab> {
                 ],
               ),
             ),
+            if (_surveysSec.hasError)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SectionErrorBanner(
+                  sectionName: _surveysSec.sectionName,
+                  endpoint: _surveysSec.endpoint,
+                  error: _surveysSec.error!,
+                  onRetry: _loadSurveys,
+                  onInspectLog: widget.onOpenDiagnostics,
+                ),
+              ),
+            if (_issuesSec.hasPartialIssues)
+              PartialParseWarningBanner(
+                sectionName: _issuesSec.sectionName,
+                validCount: issues.length,
+                issues: _issuesSec.itemIssues,
+                onInspectLog: widget.onOpenDiagnostics,
+              ),
             Expanded(
               child: filtered.isEmpty
                   ? EmptyStateView(
@@ -242,11 +349,12 @@ class _IssuesTabState extends State<IssuesTab> {
                       title: 'ไม่พบประเด็นชุมชนในหมวดนี้',
                       message:
                           'คุณสามารถล้างตัวกรองเพื่อดูทั้งหมด หรือเสนอประเด็นใหม่ให้คณะกรรมการชุมชนได้ทันที',
-                      actionLabel:
-                          _statusFilter != 'all' ? 'แสดงประเด็นทั้งหมด' : 'เสนอประเด็นใหม่',
+                      actionLabel: _statusFilter != 'all'
+                          ? 'แสดงประเด็นทั้งหมด'
+                          : 'เสนอประเด็นใหม่',
                       onAction: _statusFilter != 'all'
                           ? () => setState(() => _statusFilter = 'all')
-                          : _openCreateIssueSheet,
+                          : () => _openCreateIssueSheet(),
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 6, 16, 88),
@@ -256,6 +364,7 @@ class _IssuesTabState extends State<IssuesTab> {
                         final issue = filtered[index];
                         final upvoted = _upvotedIds.contains(issue.id);
                         final busy = _votingIds.contains(issue.id);
+                        final statusBusy = _statusBusyIds.contains(issue.id);
                         return Card(
                           child: Padding(
                             padding: const EdgeInsets.all(14),
@@ -353,6 +462,36 @@ class _IssuesTabState extends State<IssuesTab> {
                                     ),
                                   ],
                                 ),
+                                const Divider(height: 16),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: [
+                                    OutlinedButton.icon(
+                                      key: Key('advance_issue_status_${issue.id}'),
+                                      onPressed: statusBusy ? null : () => _advanceStatus(issue),
+                                      icon: const Icon(Icons.track_changes, size: 16),
+                                      label: Text(
+                                        statusBusy
+                                            ? 'กำลังอัปเดต...'
+                                            : _nextStatusActionLabel(issue.status),
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                    ),
+                                    if (widget.onEscalateToPoll != null)
+                                      TextButton.icon(
+                                        key: Key('escalate_issue_poll_${issue.id}'),
+                                        onPressed: () => widget.onEscalateToPoll!(issue),
+                                        icon: const Icon(Icons.how_to_vote_outlined, size: 16),
+                                        label: const Text('ยกระดับเป็นโพลโหวต'),
+                                        style: TextButton.styleFrom(
+                                          visualDensity: VisualDensity.compact,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ],
                             ),
                           ),
@@ -372,11 +511,13 @@ class _CreateIssueSheet extends StatefulWidget {
     required this.api,
     required this.storage,
     required this.surveys,
+    this.initialSurveyId,
   });
 
   final CommunitySurveyApiService api;
   final LocalStorageService storage;
   final List<Survey> surveys;
+  final String? initialSurveyId;
 
   @override
   State<_CreateIssueSheet> createState() => _CreateIssueSheetState();
@@ -389,12 +530,17 @@ class _CreateIssueSheetState extends State<_CreateIssueSheet> {
   String _priority = 'medium';
   bool _draftRestored = false;
   bool _submitting = false;
+  String? _titleFieldError;
+  String? _descFieldError;
   String? _errorMsg;
 
   @override
   void initState() {
     super.initState();
-    if (widget.surveys.isNotEmpty) {
+    if (widget.initialSurveyId != null &&
+        widget.surveys.any((s) => s.id == widget.initialSurveyId)) {
+      _selectedSurveyId = widget.initialSurveyId!;
+    } else if (widget.surveys.isNotEmpty) {
       _selectedSurveyId = widget.surveys.first.id;
     }
     _restoreDraft();
@@ -408,7 +554,8 @@ class _CreateIssueSheetState extends State<_CreateIssueSheet> {
         _titleCtrl.text = draft.title;
         _descCtrl.text = draft.description;
         if (draft.priority.isNotEmpty) _priority = draft.priority;
-        if (draft.surveyId.isNotEmpty &&
+        if (widget.initialSurveyId == null &&
+            draft.surveyId.isNotEmpty &&
             widget.surveys.any((s) => s.id == draft.surveyId)) {
           _selectedSurveyId = draft.surveyId;
         }
@@ -436,15 +583,22 @@ class _CreateIssueSheetState extends State<_CreateIssueSheet> {
   }
 
   Future<void> _submit() async {
-    if (_submitting) return; // Double-submit lock
+    if (_submitting) return;
     final title = _titleCtrl.text.trim();
     final desc = _descCtrl.text.trim();
+    String? tErr;
+    String? dErr;
     if (title.length < 4) {
-      setState(() => _errorMsg = 'กรุณาระบุหัวข้อประเด็นอย่างน้อย 4 ตัวอักษร');
-      return;
+      tErr = 'กรุณาระบุหัวข้อประเด็นอย่างน้อย 4 ตัวอักษร';
     }
     if (desc.isEmpty) {
-      setState(() => _errorMsg = 'กรุณากรอกรายละเอียดข้อเสนอเพื่อประกอบการพิจารณา');
+      dErr = 'กรุณากรอกรายละเอียดข้อเสนอเพื่อประกอบการพิจารณา';
+    }
+    if (tErr != null || dErr != null) {
+      setState(() {
+        _titleFieldError = tErr;
+        _descFieldError = dErr;
+      });
       return;
     }
 
@@ -468,6 +622,8 @@ class _CreateIssueSheetState extends State<_CreateIssueSheet> {
 
     setState(() {
       _submitting = true;
+      _titleFieldError = null;
+      _descFieldError = null;
       _errorMsg = null;
     });
 
@@ -487,12 +643,12 @@ class _CreateIssueSheetState extends State<_CreateIssueSheet> {
         ),
       );
     } catch (e) {
-      // Preserve form text & local draft on write failure!
       await _saveDraft();
       if (!mounted) return;
       setState(() {
         _submitting = false;
-        _errorMsg = 'บันทึกข้อเสนอไม่สำเร็จ: $e\n(ข้อมูลที่คุณกรอกยังถูกเก็บไว้ ไม่ต้องพิมพ์ใหม่)';
+        _errorMsg =
+            'บันทึกข้อเสนอไม่สำเร็จ: $e\n(ข้อมูลที่คุณกรอกยังถูกเก็บไว้ ไม่ต้องพิมพ์ใหม่)';
       });
     }
   }
@@ -559,11 +715,17 @@ class _CreateIssueSheetState extends State<_CreateIssueSheet> {
               key: const Key('issue_title_field'),
               controller: _titleCtrl,
               enabled: !_submitting,
-              onChanged: (_) => _saveDraft(),
-              decoration: const InputDecoration(
+              onChanged: (_) {
+                if (_titleFieldError != null) {
+                  setState(() => _titleFieldError = null);
+                }
+                _saveDraft();
+              },
+              decoration: InputDecoration(
                 labelText: 'หัวข้อข้อเสนอ *',
                 hintText: 'เช่น เพิ่มไฟส่องสว่างปากซอย 3',
-                border: OutlineInputBorder(),
+                errorText: _titleFieldError,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -572,11 +734,17 @@ class _CreateIssueSheetState extends State<_CreateIssueSheet> {
               controller: _descCtrl,
               enabled: !_submitting,
               maxLines: 3,
-              onChanged: (_) => _saveDraft(),
-              decoration: const InputDecoration(
+              onChanged: (_) {
+                if (_descFieldError != null) {
+                  setState(() => _descFieldError = null);
+                }
+                _saveDraft();
+              },
+              decoration: InputDecoration(
                 labelText: 'รายละเอียดปัญหาและข้อเสนอแนะ *',
                 hintText: 'อธิบายจุดที่พบปัญหาและแนวทางปรับปรุง...',
-                border: OutlineInputBorder(),
+                errorText: _descFieldError,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),

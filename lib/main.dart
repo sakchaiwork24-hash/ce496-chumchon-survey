@@ -1,16 +1,33 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'config/app_config.dart';
+import 'models/issue.dart';
+import 'models/survey.dart';
 import 'screens/dashboard_tab.dart';
 import 'screens/issues_tab.dart';
 import 'screens/polls_tab.dart';
 import 'screens/surveys_tab.dart';
 import 'services/api_service.dart';
+import 'services/error_log_service.dart';
 import 'services/local_storage_service.dart';
 import 'widgets/demo_inspector_sheet.dart';
+import 'widgets/error_diagnostics_sheet.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Capture Flutter framework / widget build errors into the in-app Error
+  // Diagnostics Log so even UI-level faults can be localized immediately.
+  final previousOnError = FlutterError.onError;
+  FlutterError.onError = (FlutterErrorDetails details) {
+    ErrorLogService.instance.recordFlutterError(details);
+    if (previousOnError != null) {
+      previousOnError(details);
+    } else {
+      FlutterError.presentError(details);
+    }
+  };
+
   runApp(ChumchonSurveyApp());
 }
 
@@ -69,6 +86,12 @@ class _HomeShellState extends State<HomeShell> {
   int _tabIndex = 0;
   int _refreshSignal = 0;
 
+  // Cross-tab workflow handoffs (F3 Issue -> F4 Poll, F5 Low-Score -> F3 Issue)
+  CommunityIssue? _pendingPollIssue;
+  int _pollHandoffToken = 0;
+  Survey? _pendingIssueSurvey;
+  int _issueHandoffToken = 0;
+
   @override
   void initState() {
     super.initState();
@@ -89,6 +112,22 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => _refreshSignal++);
   }
 
+  void _escalateIssueToPoll(CommunityIssue issue) {
+    setState(() {
+      _pendingPollIssue = issue;
+      _pollHandoffToken++;
+      _tabIndex = 1; // Switch directly to PollsTab
+    });
+  }
+
+  void _proposeIssueForSurvey(Survey survey) {
+    setState(() {
+      _pendingIssueSurvey = survey;
+      _issueHandoffToken++;
+      _tabIndex = 2; // Switch directly to IssuesTab
+    });
+  }
+
   Future<void> _openDemoInspector() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -98,6 +137,14 @@ class _HomeShellState extends State<HomeShell> {
         storage: widget.storage,
         onApplied: _triggerRefresh,
       ),
+    );
+  }
+
+  Future<void> _openDiagnostics() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ErrorDiagnosticsSheet(errorLog: widget.api.errorLog),
     );
   }
 
@@ -158,22 +205,32 @@ class _HomeShellState extends State<HomeShell> {
                 storage: widget.storage,
                 refreshSignal: _refreshSignal,
                 onDataMutated: _triggerRefresh,
+                onOpenDiagnostics: _openDiagnostics,
               ),
               PollsTab(
                 api: widget.api,
                 storage: widget.storage,
                 refreshSignal: _refreshSignal,
                 onDataMutated: _triggerRefresh,
+                onOpenDiagnostics: _openDiagnostics,
+                prefillIssue: _pendingPollIssue,
+                prefillToken: _pollHandoffToken,
               ),
               IssuesTab(
                 api: widget.api,
                 storage: widget.storage,
                 refreshSignal: _refreshSignal,
                 onDataMutated: _triggerRefresh,
+                onOpenDiagnostics: _openDiagnostics,
+                onEscalateToPoll: _escalateIssueToPoll,
+                prefillSurvey: _pendingIssueSurvey,
+                prefillToken: _issueHandoffToken,
               ),
               DashboardTab(
                 api: widget.api,
                 refreshSignal: _refreshSignal,
+                onOpenDiagnostics: _openDiagnostics,
+                onProposeIssueForSurvey: _proposeIssueForSurvey,
               ),
             ],
           ),
@@ -199,6 +256,25 @@ class _HomeShellState extends State<HomeShell> {
           ],
         ),
         actions: [
+          ValueListenableBuilder<int>(
+            valueListenable: widget.api.errorLog.version,
+            builder: (context, _, _) {
+              final errCount = widget.api.errorLog.count;
+              return IconButton(
+                key: const Key('error_diagnostics_btn'),
+                tooltip: 'บันทึกจุดผิดพลาด (Error Diagnostics Log)',
+                onPressed: _openDiagnostics,
+                icon: Badge(
+                  isLabelVisible: errCount > 0,
+                  label: Text('$errCount'),
+                  child: Icon(
+                    Icons.bug_report_outlined,
+                    color: errCount > 0 ? scheme.error : null,
+                  ),
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'รีเฟรชข้อมูลจาก API',
             onPressed: _triggerRefresh,

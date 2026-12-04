@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../config/app_config.dart';
 import '../services/api_service.dart';
 import '../services/local_storage_service.dart';
+import 'error_diagnostics_sheet.dart';
 
 /// Bottom sheet allowing the presenter (or instructor during live grading)
-/// to inspect/change `X-Team-ID`, trigger any of the 4 required error scenarios,
-/// or reset local persistence for a fresh demo run.
+/// to inspect/change `X-Team-ID`, trigger any of the error scenarios (including
+/// partial section failure & single-item corruption), open the Error Diagnostics
+/// Log, or reset local persistence for a fresh demo run.
 class DemoInspectorSheet extends StatefulWidget {
   const DemoInspectorSheet({
     super.key,
@@ -69,6 +71,7 @@ class _DemoInspectorSheetState extends State<DemoInspectorSheet> {
     await widget.storage.clearAllLocalData();
     widget.api.teamId = AppConfig.defaultTeamId;
     widget.api.faultMode = DemoFaultMode.normal;
+    widget.api.errorLog.clear();
     _teamController.text = AppConfig.defaultTeamId;
     setState(() {
       _selectedMode = DemoFaultMode.normal;
@@ -78,13 +81,22 @@ class _DemoInspectorSheetState extends State<DemoInspectorSheet> {
     widget.onApplied();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ล้างข้อมูลบนเครื่องทั้งหมดเรียบร้อยแล้ว')),
+        const SnackBar(content: Text('ล้างข้อมูลบนเครื่องและ Log เรียบร้อยแล้ว')),
       );
     }
   }
 
+  void _openDiagnostics() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ErrorDiagnosticsSheet(errorLog: widget.api.errorLog),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final logCount = widget.api.errorLog.count;
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
@@ -103,13 +115,23 @@ class _DemoInspectorSheetState extends State<DemoInspectorSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'โหมดทดสอบ & ตั้งค่าเดโม (CE496)',
+                    'โหมดทดสอบ & Error Diagnostics (CE496)',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const Key('open_diagnostics_from_sheet_btn'),
+                onPressed: _openDiagnostics,
+                icon: const Icon(Icons.bug_report_outlined, size: 18),
+                label: Text('เปิด Error Diagnostics Log (บันทึกแล้ว $logCount รายการ)'),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -138,14 +160,14 @@ class _DemoInspectorSheetState extends State<DemoInspectorSheet> {
                 ),
               ],
             ),
-            const Divider(height: 24),
+            const Divider(height: 20),
             Text(
-              'จำลองกรณี API ผิดปกติ (ครบ 4 เคส + โหลดช้าตามเกณฑ์ Rubric)',
+              'จำลองกรณี API ผิดปกติ (ครบทั้งหน้า + พังบางส่วนระดับ Section / Item)',
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             RadioGroup<DemoFaultMode>(
               groupValue: _selectedMode,
               onChanged: (val) {
@@ -164,7 +186,7 @@ class _DemoInspectorSheetState extends State<DemoInspectorSheet> {
                 ],
               ),
             ),
-            const Divider(height: 20),
+            const Divider(height: 16),
             Row(
               children: [
                 Expanded(
@@ -180,7 +202,7 @@ class _DemoInspectorSheetState extends State<DemoInspectorSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
